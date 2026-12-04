@@ -13,7 +13,8 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
-  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior:none}
+  body{overscroll-behavior-y:none}
   body{
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
     color:var(--ink);background-color:var(--bg);
@@ -792,16 +793,24 @@ $('certMaster').onclick=()=>showCert('master');
 $('certName').addEventListener('input',e=>{ try{ localStorage.setItem('cheese-detective-name',e.target.value); }catch(_){} });
 
 /* ================= 禁止縮放（雙擊、雙指、Ctrl+滾輪、Ctrl+加減） ================= */
-let lastTouchEnd=0;
+let lastTouchEnd=0, synthAt=0;
 document.addEventListener('touchend',e=>{
   const n=Date.now();
   if(n-lastTouchEnd<=350){
     e.preventDefault();               // 擋掉雙擊放大
-    const t=e.target;                 // 但第二下照樣算點擊（筆記可以連點）
-    if(t && t.tagName!=='INPUT') t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+    const t=e.target;                 // 但第二下照樣算一次點擊（筆記可以連點）
+    if(t && t.tagName!=='INPUT'){
+      const ev=new MouseEvent('click',{bubbles:true,cancelable:true});
+      ev._synth=true; synthAt=n;
+      t.dispatchEvent(ev);
+    }
   }
   lastTouchEnd=n;
 },{passive:false});
+// 補送點擊後，手機若又自己送出同一下點擊，就擋掉，避免一下變兩下
+document.addEventListener('click',e=>{
+  if(!e._synth && Date.now()-synthAt<600){ e.stopImmediatePropagation(); e.preventDefault(); }
+},true);
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault();},{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
