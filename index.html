@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>誰偷吃了起司（證書預覽）</title>
+<title>誰偷吃了起司</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='30' fill='%23fff1c9'/%3E%3Ccircle cx='30' cy='50' r='15' fill='%23d6d0d6'/%3E%3Ccircle cx='90' cy='50' r='15' fill='%23d6d0d6'/%3E%3Cellipse cx='60' cy='70' rx='30' ry='27' fill='%23e6e1e6'/%3E%3Cpath d='M36 52 Q36 24 60 24 Q84 24 84 52Z' fill='%23b47a3e'/%3E%3Crect x='30' y='48' width='60' height='8' rx='4' fill='%238a5a3b'/%3E%3Ccircle cx='51' cy='69' r='3.6' fill='%234b4566'/%3E%3Ccircle cx='69' cy='69' r='3.6' fill='%234b4566'/%3E%3Cellipse cx='41' cy='78' rx='4.5' ry='3' fill='%23f7a9a0'/%3E%3Cellipse cx='79' cy='78' rx='4.5' ry='3' fill='%23f7a9a0'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -13,6 +13,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
   body{
     font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
     color:var(--ink);background-color:var(--bg);
@@ -790,6 +791,25 @@ $('certHome').onclick=()=>{ updateHome(); show('sTitle'); };
 $('certMaster').onclick=()=>showCert('master');
 $('certName').addEventListener('input',e=>{ try{ localStorage.setItem('cheese-detective-name',e.target.value); }catch(_){} });
 
+/* ================= 禁止縮放（雙擊、雙指、Ctrl+滾輪、Ctrl+加減） ================= */
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+  const n=Date.now();
+  if(n-lastTouchEnd<=350){
+    e.preventDefault();               // 擋掉雙擊放大
+    const t=e.target;                 // 但第二下照樣算點擊（筆記可以連點）
+    if(t && t.tagName!=='INPUT') t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+  }
+  lastTouchEnd=n;
+},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale!==undefined&&e.scale!==1))e.preventDefault();},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key))e.preventDefault();});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
 /* 首頁插圖：放大鏡下被咬一口的起司，旁邊三位嫌疑犯 */
 $('heroArt').innerHTML=`<rect x="80" y="10" width="140" height="140" rx="36" fill="#fff1c9"/>
   <rect x="80" y="140" width="140" height="10" rx="5" fill="rgba(0,0,0,.04)"/>
@@ -797,12 +817,6 @@ $('heroArt').innerHTML=`<rect x="80" y="10" width="140" height="140" rx="36" fil
   <g transform="translate(6 120) scale(.7)">${ANIMALS.snail.svg}</g>
   <g transform="translate(224 120) scale(.7)">${ANIMALS.cow.svg}</g>`;
 </script>
-<script>
-CLEARED.truth=LEVELS.length; CLEARED.liar=LIARS.length;
-saveCleared=function(){};
-updateHome();
-document.querySelector('#sTitle .sub').textContent='證書預覽版：已當作兩種模式都全破';
-</script>
-
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
