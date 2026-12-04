@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>誰偷吃了起司</title>
+<style>
+  :root{
+    --bg:#fdf3e7; --dot:#f1dcc6; --ink:#6b4a3a; --sub:#a08572;
+    --card:#fffaf3; --line:#ecd9c4; --accent:#e9a23b; --accent-d:#c27f22;
+    --brown:#8a5a3b; --good:#5e9a3a; --bad:#d0564a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    color:var(--ink);background-color:var(--bg);
+    background-image:radial-gradient(var(--dot) 2px, transparent 2.5px);background-size:22px 22px;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow-x:hidden;
+  }
+  .screen{display:none;min-height:100vh;flex-direction:column;align-items:center;padding:20px 14px 36px}
+  .screen.on{display:flex}
+  h1{font-size:clamp(30px,9vw,42px);letter-spacing:4px;color:var(--brown);text-shadow:3px 3px 0 #fff;text-align:center}
+  .sub{color:var(--sub);font-size:15px;margin-top:6px;text-align:center;line-height:1.7}
+  .btn{
+    border:none;cursor:pointer;font:inherit;font-weight:bold;letter-spacing:2px;color:#fff;
+    background:var(--accent);padding:11px 30px;border-radius:999px;font-size:16px;
+    box-shadow:0 5px 0 var(--accent-d);transition:transform .1s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--accent-d)}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line)}
+  .btn.small{padding:7px 15px;font-size:14px;letter-spacing:1px}
+  .btn:disabled{opacity:.45;pointer-events:none}
+
+  /* 首頁 */
+  .hero{width:min(80vw,300px);margin:10px 0 4px}
+  .rules{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:16px 18px;max-width:380px;font-size:14.5px;line-height:1.85;margin:16px 0 22px}
+  .rules b{color:var(--accent-d)}
+
+  .modes{display:flex;flex-direction:column;gap:14px;width:100%;max-width:340px}
+  .mode{font:inherit;cursor:pointer;border:3px solid #e0b25a;background:#fff4dc;border-radius:22px;padding:12px 16px;color:var(--ink);box-shadow:0 6px 0 #e0b25a;transition:transform .1s}
+  .mode:active{transform:translateY(3px);box-shadow:0 3px 0 #e0b25a}
+  .mode.liar{border-color:#c98aa8;background:#fbe9f1;box-shadow:0 6px 0 #c98aa8}
+  .mode.liar:active{box-shadow:0 3px 0 #c98aa8}
+  .mode .mt{font-size:19px;font-weight:bold;letter-spacing:3px}
+  .mode .md{font-size:13px;color:var(--sub);margin-top:2px}
+  .mode .mp{font-size:12.5px;color:var(--accent-d);margin-top:4px;font-weight:bold}
+  .mode.liar .mp{color:#b0507a}
+  .modetag{display:inline-block;font-size:12.5px;font-weight:bold;letter-spacing:2px;padding:2px 12px;border-radius:999px;background:#fff4dc;color:var(--accent-d);border:2px solid #e0b25a}
+  .modetag.liar{background:#fbe9f1;color:#b0507a;border-color:#c98aa8}
+  .rulebar{margin-top:12px;background:#fbe9f1;border:2px dashed #c98aa8;border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.6;color:#8a4a68;text-align:center}
+  .say{display:flex;gap:8px;align-items:flex-start}
+  .say .who{flex:none;width:48px;text-align:center;font-size:12px;font-weight:bold}
+  .say .who svg{width:46px;height:46px;display:block}
+  .bubble{position:relative;flex:1;background:#fff;border:2px solid var(--line);border-radius:16px;padding:9px 12px;font-size:15.5px;line-height:1.6;cursor:pointer;transition:opacity .2s}
+  .bubble::before{content:"";position:absolute;left:-9px;top:16px;border:8px solid transparent;border-right-color:var(--line);border-left:0}
+  .bubble::after{content:"";position:absolute;left:-6px;top:17px;border:7px solid transparent;border-right-color:#fff;border-left:0}
+  .bubble.used{opacity:.45}.bubble.used .txt{text-decoration:line-through;text-decoration-color:#c9b29a}
+  .evlabel{font-size:13px;font-weight:bold;color:var(--brown);letter-spacing:2px;margin:6px 0 -2px;display:flex;align-items:center;gap:4px}
+  .evlabel svg{width:16px;height:16px}
+  .liartag{display:inline-block;font-size:11px;font-weight:bold;color:#fff;background:#c9608a;border-radius:999px;padding:0 6px;margin-left:3px;vertical-align:middle}
+  .listtop{width:100%;max-width:420px;display:flex;justify-content:flex-start;margin-bottom:4px}
+  .certrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px;max-width:360px}
+  .certbtn{font:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:13.5px;font-weight:bold;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+  .certbtn svg{width:28px;height:28px}
+  #sCert{justify-content:center}
+  .cert{width:min(92vw,400px);border-radius:14px;padding:10px;background:var(--c1);box-shadow:0 10px 0 rgba(0,0,0,.08)}
+  .cert-in{position:relative;background:#fffdf6;border:3px solid var(--c2);border-radius:8px;padding:22px 18px 18px;text-align:center;
+    background-image:radial-gradient(var(--c3) 1.5px,transparent 2px);background-size:18px 18px;outline:2px dashed var(--c2);outline-offset:-10px}
+  .cert-top svg{width:96px;height:64px}
+  .ct1{font-size:clamp(28px,8.5vw,36px);font-weight:bold;letter-spacing:6px;color:var(--c4);margin-top:2px}
+  .ct2{font-size:12px;letter-spacing:6px;color:var(--c2);margin-top:2px}
+  .cname{margin:16px auto 6px;width:80%;border-bottom:3px solid var(--c2)}
+  .cname input{width:100%;border:none;background:transparent;text-align:center;font:inherit;font-size:24px;font-weight:bold;color:var(--ink);letter-spacing:3px;padding:2px;outline:none;user-select:text;-webkit-user-select:text}
+  .cname input::placeholder{color:#cdb9a3;font-size:16px;font-weight:normal;letter-spacing:1px}
+  .ctext{font-size:15px;line-height:1.9;color:var(--ink);margin:10px 4px 6px}
+  .ctext b{color:var(--c4)}
+  .cani{display:flex;justify-content:center;gap:2px;margin:6px 0}
+  .cani svg{width:48px;height:48px}
+  .cfoot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px;padding:0 6px}
+  .cdate{text-align:left;font-size:12.5px;color:var(--sub);line-height:1.6}
+  .cdate b{color:var(--ink);font-size:14px}
+  .seal{width:86px;height:86px;transform:rotate(-12deg)}
+  .certtools{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  /* 案件列表 */
+  .listhead{font-size:24px;font-weight:bold;letter-spacing:3px;color:var(--brown);margin:6px 0 4px}
+  .cases{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;width:100%;max-width:420px;margin:16px 0 22px}
+  .case{
+    position:relative;background:#f7e2bf;border:3px solid #dcb98a;border-radius:8px 18px 18px 18px;
+    padding:16px 8px 10px;cursor:pointer;min-height:96px;box-shadow:0 5px 0 #dcb98a;
+  }
+  .case::before{content:"";position:absolute;left:-3px;top:-14px;width:44px;height:16px;background:#f7e2bf;border:3px solid #dcb98a;border-bottom:none;border-radius:10px 10px 0 0}
+  .case .no{font-size:13px;color:var(--sub);letter-spacing:2px}
+  .case .tt{font-size:13.5px;font-weight:bold;margin-top:4px;line-height:1.4}
+  .case.lock{filter:grayscale(.8);opacity:.6;cursor:default}
+  .case .lk{position:absolute;right:10px;bottom:10px;width:26px;height:26px}
+  .stamp{
+    position:absolute;right:4px;bottom:4px;transform:rotate(-12deg);
+    border:3px solid #d0564a;color:#d0564a;font-weight:bold;font-size:11px;letter-spacing:1px;
+    padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.5)
+  }
+  .nudge{animation:nudge .35s}
+  @keyframes nudge{0%,100%{transform:translateX(0)}30%{transform:translateX(-5px)}70%{transform:translateX(5px)}}
+
+  /* 遊戲 */
+  .wrap{width:100%;max-width:440px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .lvname{text-align:center}
+  .lvname .n{font-size:13px;color:var(--sub);letter-spacing:2px}
+  .lvname .t{font-size:20px;font-weight:bold;letter-spacing:2px;color:var(--brown)}
+  .sec{margin-top:16px}
+  .sectitle{display:flex;align-items:center;gap:6px;font-weight:bold;font-size:15px;letter-spacing:2px;color:var(--brown);margin-bottom:8px}
+  .sectitle svg{width:20px;height:20px}
+  .suspects{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sus{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:6px 4px 8px;text-align:center}
+  .sus svg{width:72px;height:72px;display:block;margin:0 auto}
+  .sus .nm{font-weight:bold;font-size:15px;letter-spacing:1px}
+  .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin-top:4px}
+  .tag{font-size:11.5px;background:#f6ead8;color:#8a6a55;border-radius:999px;padding:1px 7px}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .chip{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 6px}
+  .chip svg{width:34px;height:34px;flex:none}
+  .chip .cn{font-size:14px;font-weight:bold;line-height:1.2}
+  .chip .ct{font-size:11px;color:var(--sub)}
+  .clues{display:flex;flex-direction:column;gap:8px}
+  .clue{
+    display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--line);
+    border-radius:16px;padding:10px 12px;font-size:15.5px;line-height:1.6;cursor:pointer;transition:opacity .2s
+  }
+  .clue .num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:bold;font-size:14px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .clue.used{opacity:.45}
+  .clue.used .txt{text-decoration:line-through;text-decoration-color:#c9b29a}
+  .clue.used .num{background:#c9b29a}
+  .k-a{color:#c2662f;font-weight:bold}
+  .k-i{color:#c08a10;font-weight:bold}
+  .k-l{color:#3f86b5;font-weight:bold}
+  .hint-s{font-size:12.5px;color:var(--sub);margin-top:6px;text-align:center}
+
+  /* 偵探筆記 */
+  .note{background:#fffdf6;border:3px solid var(--line);border-radius:20px;padding:10px;
+        background-image:repeating-linear-gradient(transparent 0 27px,#f1e4cf 27px 28px)}
+  .grids{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  table.g{border-collapse:separate;border-spacing:3px;width:100%}
+  table.g th{font-weight:normal}
+  table.g th svg{width:30px;height:30px;display:block;margin:0 auto}
+  table.g th .lb{font-size:10.5px;color:var(--sub);white-space:nowrap}
+  table.g td.av svg{width:32px;height:32px;display:block}
+  table.g td.c{
+    background:#fff;border:2px solid var(--line);border-radius:10px;height:38px;cursor:pointer;position:relative
+  }
+  table.g td.c svg{position:absolute;inset:0;margin:auto;width:24px;height:24px}
+  .gtitle{text-align:center;font-size:13px;font-weight:bold;color:var(--brown);letter-spacing:2px;margin-bottom:2px}
+  .tools{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+
+  /* 彈窗 */
+  .modal{position:fixed;inset:0;background:rgba(107,74,58,.38);display:none;align-items:center;justify-content:center;z-index:80;padding:18px}
+  .modal.on{display:flex}
+  .panel{
+    background:var(--card);border:3px solid var(--line);border-radius:28px;padding:20px 18px;
+    text-align:center;max-width:360px;width:100%;box-shadow:0 8px 0 var(--line);
+    animation:pop .35s cubic-bezier(.3,1.6,.6,1);max-height:92vh;overflow:auto
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .panel h2{color:var(--brown);letter-spacing:3px;font-size:24px;margin:4px 0 8px}
+  .panel p{color:var(--sub);line-height:1.7;margin-bottom:12px}
+  .panel .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+  .opt{background:#fff;border:3px solid var(--line);border-radius:16px;padding:6px 2px;cursor:pointer;transition:transform .1s}
+  .opt svg{width:52px;height:52px;display:block;margin:0 auto}
+  .opt .on{font-size:14px;font-weight:bold}
+  .opt.sel{border-color:var(--accent);background:#fff4dc;transform:translateY(-3px)}
+  .plabel{font-weight:bold;color:var(--brown);letter-spacing:2px;margin-bottom:6px;text-align:left}
+  .msg{min-height:24px;font-weight:bold;color:var(--bad);margin-bottom:8px}
+  .shake{animation:nudge .35s 2}
+  .report{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:14px}
+  .report td{padding:5px 4px;border-bottom:2px dashed var(--line);text-align:left}
+  .report td svg{width:34px;height:34px;vertical-align:middle}
+  .report tr.culprit td{background:#fff4dc}
+  .winart{position:relative;width:170px;height:130px;margin:0 auto}
+  .winart svg{position:absolute}
+  .bigstamp{
+    position:absolute;right:-6px;top:6px;transform:rotate(-14deg) scale(1);
+    border:4px solid #d0564a;color:#d0564a;font-weight:bold;font-size:20px;letter-spacing:3px;
+    padding:2px 10px;border-radius:10px;background:rgba(255,255,255,.7);animation:stampin .45s .2s both
+  }
+  @keyframes stampin{from{transform:rotate(-14deg) scale(2.4);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:1}}
+</style>
+</head>
+<body>
+
+<!-- 首頁 -->
+<section class="screen on" id="sTitle">
+  <svg class="hero" id="heroArt" viewBox="0 0 300 220"></svg>
+  <h1>誰偷吃了起司</h1>
+  <p class="sub">小小偵探出動！找出偷吃起司的犯人</p>
+  <div class="rules">
+    <b>怎麼玩</b><br>
+    每個案件有 <b>3 位嫌疑犯</b>、<b>3 種食物</b>、<b>3 個地點</b>。<br>
+    每位嫌疑犯都待在不同的地方，各吃了一種食物。<br>
+    仔細推理，找出<b>是誰</b>、在<b>哪裡</b>偷吃了起司！<br>
+    偵探筆記可以點一下打叉、再點一下畫圈。
+  </div>
+  <div class="modes">
+    <button class="mode" id="goTruth"><div class="mt">大家都說實話</div><div class="md">所有線索都是真的</div><div class="mp" id="progTruth"></div></button>
+    <button class="mode liar" id="goLiar"><div class="mt">其中一個在說謊</div><div class="md">說謊的那位，說的話全是假的</div><div class="mp" id="progLiar"></div></button>
+  </div>
+  <div class="certrow" id="certRow"></div>
+</section>
+
+<!-- 案件列表 -->
+<section class="screen" id="sList">
+  <div class="listtop"><button class="btn ghost small" id="listHomeTop">主選單</button></div>
+  <div class="listhead">案件檔案</div>
+  <div class="modetag" id="listMode"></div>
+  <div class="sub" id="listProg"></div>
+  <div class="cases" id="cases"></div>
+  <button class="btn ghost small" id="listHome">回主選單</button>
+</section>
+
+<!-- 遊戲 -->
+<section class="screen" id="sGame">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="btn ghost small" id="backList">案件</button>
+      <div class="lvname"><div class="n" id="lvNo">案件 1</div><div class="t" id="lvTitle"></div></div>
+      <button class="btn ghost small" id="resetBtn">重來</button>
+    </div>
+
+    <div class="rulebar" id="ruleBar">其中<b>一位</b>在說謊！說謊的那位，說的每一句話都是假的；其他人說的都是真話。<br>旁白的<b>現場證據</b>一定是真的。</div>
+    <div class="sec">
+      <div class="sectitle" id="tSus"></div>
+      <div class="suspects" id="suspects"></div>
+    </div>
+    <div class="sec">
+      <div class="sectitle" id="tItem"></div>
+      <div class="chips" id="itemChips"></div>
+    </div>
+    <div class="sec">
+      <div class="sectitle" id="tLoc"></div>
+      <div class="chips" id="locChips"></div>
+    </div>
+    <div class="sec">
+      <div class="sectitle" id="tClue"></div>
+      <div class="clues" id="clues"></div>
+      <div class="hint-s">點一下線索可以把它劃掉</div>
+    </div>
+    <div class="sec">
+      <div class="sectitle" id="tNote"></div>
+      <div class="note"><div class="grids" id="grids"></div></div>
+    </div>
+    <div class="tools">
+      <button class="btn" id="accuseBtn">我知道犯人了！</button>
+    </div>
+  </div>
+</section>
+
+<!-- 證書 -->
+<section class="screen" id="sCert">
+  <div class="cert" id="certBox"><div class="cert-in">
+    <div class="cert-top" id="certTop"></div>
+    <div class="ct1" id="certTitle"></div>
+    <div class="ct2" id="certSub"></div>
+    <div class="cname"><input id="certName" maxlength="10" placeholder="點這裡寫上你的名字"></div>
+    <div class="ctext" id="certText"></div>
+    <div class="cani" id="certAni"></div>
+    <div class="cfoot"><div class="cdate">頒發日期<br><b id="certDate"></b></div><svg class="seal" id="certSeal" viewBox="0 0 100 100"></svg></div>
+  </div></div>
+  <div class="certtools">
+    <button class="btn ghost small" id="certHome">回主選單</button>
+    <button class="btn" id="certMaster">偵探大師證書</button>
+  </div>
+</section>
+
+<!-- 指認 -->
+<div class="modal" id="accuseModal">
+  <div class="panel" id="accusePanel">
+    <h2>指認犯人</h2>
+    <div class="plabel">是誰偷吃了起司？</div>
+    <div class="pick" id="pickWho"></div>
+    <div class="plabel">在哪裡偷吃？</div>
+    <div class="pick" id="pickWhere"></div>
+    <div id="liarPickBox"><div class="plabel">誰在說謊？</div>
+    <div class="pick" id="pickLiar"></div></div>
+    <div class="msg" id="accuseMsg"></div>
+    <div class="row">
+      <button class="btn ghost small" id="accuseCancel">再想想</button>
+      <button class="btn" id="accuseOk" disabled>就是你！</button>
+    </div>
+  </div>
+</div>
+
+<!-- 破案 -->
+<div class="modal" id="winModal">
+  <div class="panel">
+    <div class="winart" id="winArt"></div>
+    <h2>破案了！</h2>
+    <p id="winText"></p>
+    <table class="report" id="report"></table>
+    <div class="row">
+      <button class="btn ghost small" id="winList">案件列表</button>
+      <button class="btn" id="winNext">下一個案件</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id=>document.getElementById(id);
+const STORE_KEY = {truth:'cheese-detective-cleared', liar:'cheese-detective-liar-cleared'};
+
+/* ================= 圖案 ================= */
+const EYES = (x1,x2,y,r=4)=>`
+  <circle cx="${x1}" cy="${y}" r="${r}" fill="#3d3a4f"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#3d3a4f"/>
+  <circle cx="${x1+1.4}" cy="${y-1.5}" r="${r*.35}" fill="#fff"/><circle cx="${x2+1.4}" cy="${y-1.5}" r="${r*.35}" fill="#fff"/>`;
+const SHADOW = `<ellipse cx="50" cy="91" rx="30" ry="5" fill="rgba(0,0,0,.12)"/>`;
+
+const ANIMALS = {
+  snail:{name:'蝸牛', tags:['有殼','慢吞吞'], svg:`
+    ${SHADOW}
+    <path d="M84 36 L80 20 M92 36 L95 20" stroke="#c9a27a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="80" cy="19" r="3.5" fill="#c9a27a"/><circle cx="95" cy="19" r="3.5" fill="#c9a27a"/>
+    <path d="M10 82 C10 75 18 73 28 73 H72 V48 C72 38 78 33 86 33 C93 33 98 38 98 48 V80 C98 85 94 88 88 88 H15 C12 88 10 86 10 82Z" fill="#f6dcb5" stroke="#c9a27a" stroke-width="3"/>
+    ${EYES(81,92,52,3.4)}
+    <ellipse cx="78" cy="62" rx="3.5" ry="2.2" fill="#f7a9a0"/><ellipse cx="95" cy="62" rx="3" ry="2.2" fill="#f7a9a0"/>
+    <path d="M83 63 q3 3 6 0" fill="none" stroke="#8a6a55" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="42" cy="50" r="27" fill="#e8a8c8" stroke="#b9708f" stroke-width="3"/>
+    <path d="M42 50 m-4 0 a4 4 0 1 1 8 0 a8 8 0 1 1 -16 0 a12 12 0 1 1 24 0 a16 16 0 1 1 -32 0" fill="none" stroke="#b9708f" stroke-width="3" stroke-linecap="round"/>
+    <path d="M24 36 q6 -8 16 -10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>`},
+  cow:{name:'乳牛', tags:['有角','個子最大'], svg:`
+    ${SHADOW}
+    <path d="M30 30 Q22 14 30 8 Q30 20 38 26Z" fill="#f3e6c8" stroke="#b9a47a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M70 30 Q78 14 70 8 Q70 20 62 26Z" fill="#f3e6c8" stroke="#b9a47a" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="15" cy="44" rx="12" ry="7" transform="rotate(-20 15 44)" fill="#fff" stroke="#8a7d74" stroke-width="2.5"/>
+    <ellipse cx="85" cy="44" rx="12" ry="7" transform="rotate(20 85 44)" fill="#fff" stroke="#8a7d74" stroke-width="2.5"/>
+    <ellipse cx="50" cy="52" rx="31" ry="30" fill="#fff" stroke="#8a7d74" stroke-width="3"/>
+    <path d="M28 34 C34 28 44 32 42 40 C40 46 30 46 27 42Z" fill="#4b4566"/>
+    <path d="M66 52 C72 48 80 52 78 58 C74 62 66 60 66 52Z" fill="#4b4566"/>
+    ${EYES(39,61,50,4)}
+    <ellipse cx="50" cy="70" rx="21" ry="12" fill="#f7b8c4" stroke="#d98a9c" stroke-width="2.5"/>
+    <ellipse cx="43" cy="69" rx="3" ry="4" fill="#c46a80"/><ellipse cx="57" cy="69" rx="3" ry="4" fill="#c46a80"/>`},
+  mouse:{name:'老鼠', tags:['長尾巴','個子最小'], svg:`
+    ${SHADOW}
+    <path d="M70 84 C88 86 96 74 90 64 C86 58 80 62 84 66" fill="none" stroke="#b0a9bf" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="25" cy="30" r="17" fill="#c9c6d4" stroke="#9893aa" stroke-width="3"/><circle cx="25" cy="30" r="10" fill="#f6b6c6"/>
+    <circle cx="75" cy="30" r="17" fill="#c9c6d4" stroke="#9893aa" stroke-width="3"/><circle cx="75" cy="30" r="10" fill="#f6b6c6"/>
+    <ellipse cx="50" cy="60" rx="28" ry="27" fill="#d6d3e0" stroke="#9893aa" stroke-width="3"/>
+    ${EYES(40,60,55,4)}
+    <ellipse cx="50" cy="67" rx="4.5" ry="3.5" fill="#e98aa2"/>
+    <path d="M30 66 L18 63 M30 70 L18 72 M70 66 L82 63 M70 70 L82 72" stroke="#9893aa" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="32" cy="72" rx="4" ry="2.5" fill="#f7a9b8"/><ellipse cx="68" cy="72" rx="4" ry="2.5" fill="#f7a9b8"/>`},
+  rabbit:{name:'兔子', tags:['長耳朵','會跳'], svg:`
+    ${SHADOW}
+    <ellipse cx="37" cy="26" rx="9" ry="23" fill="#fff" stroke="#d3c8bf" stroke-width="3"/><ellipse cx="37" cy="28" rx="4.5" ry="16" fill="#f6b6c6"/>
+    <ellipse cx="63" cy="26" rx="9" ry="23" fill="#fff" stroke="#d3c8bf" stroke-width="3"/><ellipse cx="63" cy="28" rx="4.5" ry="16" fill="#f6b6c6"/>
+    <ellipse cx="50" cy="63" rx="28" ry="25" fill="#fff" stroke="#d3c8bf" stroke-width="3"/>
+    ${EYES(40,60,60,4)}
+    <path d="M47 68 L53 68 L50 71Z" fill="#e98aa2"/>
+    <path d="M50 71 v3 M50 74 q-4 3 -7 0 M50 74 q4 3 7 0" fill="none" stroke="#b58c7a" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="30" cy="71" rx="5" ry="3" fill="#f7a9b8"/><ellipse cx="70" cy="71" rx="5" ry="3" fill="#f7a9b8"/>`},
+  chick:{name:'小雞', tags:['有翅膀','黃色'], svg:`
+    ${SHADOW}
+    <path d="M40 88 v-5 M36 90 h8 M60 88 v-5 M56 90 h8" stroke="#f2933a" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="20" cy="60" rx="9" ry="13" transform="rotate(25 20 60)" fill="#ffd04a" stroke="#e0a92a" stroke-width="3"/>
+    <ellipse cx="80" cy="60" rx="9" ry="13" transform="rotate(-25 80 60)" fill="#ffd04a" stroke="#e0a92a" stroke-width="3"/>
+    <circle cx="50" cy="56" r="31" fill="#ffdf6e" stroke="#e0a92a" stroke-width="3"/>
+    <path d="M46 26 Q44 14 50 12 Q50 20 54 14 Q58 20 52 26" fill="#ffdf6e" stroke="#e0a92a" stroke-width="2.5" stroke-linejoin="round"/>
+    ${EYES(39,61,50,4)}
+    <path d="M43 59 L57 59 L50 68Z" fill="#f2933a" stroke="#d27522" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="30" cy="62" rx="5" ry="3" fill="#f7a990"/><ellipse cx="70" cy="62" rx="5" ry="3" fill="#f7a990"/>`},
+  frog:{name:'青蛙', tags:['會游泳','會跳'], svg:`
+    ${SHADOW}
+    <ellipse cx="50" cy="62" rx="36" ry="26" fill="#9bd774" stroke="#5e9e3e" stroke-width="3"/>
+    <circle cx="31" cy="38" r="13" fill="#9bd774" stroke="#5e9e3e" stroke-width="3"/>
+    <circle cx="69" cy="38" r="13" fill="#9bd774" stroke="#5e9e3e" stroke-width="3"/>
+    <circle cx="31" cy="38" r="8" fill="#fff"/><circle cx="69" cy="38" r="8" fill="#fff"/>
+    ${EYES(31,69,39,4.2)}
+    <path d="M32 64 Q50 78 68 64" fill="none" stroke="#3f7a2a" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="24" cy="62" rx="5" ry="3" fill="#f7a9a0"/><ellipse cx="76" cy="62" rx="5" ry="3" fill="#f7a9a0"/>
+    <circle cx="46" cy="54" r="1.6" fill="#3f7a2a"/><circle cx="54" cy="54" r="1.6" fill="#3f7a2a"/>`}
+};
+
+const ITEMS = {
+  cheese:{name:'起司', tag:'乳製品', svg:`
+    <path d="M6 30 L50 18 L54 22 L54 48 L6 48Z" fill="#ffd45a" stroke="#d9a22a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M6 30 L34 10 L54 22 L50 18Z" fill="#ffe58a" stroke="#d9a22a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M6 30 L54 22" stroke="#d9a22a" stroke-width="3"/>
+    <circle cx="18" cy="38" r="4" fill="#f0b93a"/><circle cx="36" cy="40" r="5" fill="#f0b93a"/><circle cx="46" cy="31" r="3" fill="#f0b93a"/><circle cx="28" cy="20" r="2.5" fill="#f2c44f"/>`},
+  apple:{name:'蘋果', tag:'紅色水果', svg:`
+    <path d="M30 18 C22 10 8 14 8 30 C8 46 20 54 30 50 C40 54 52 46 52 30 C52 14 38 10 30 18Z" fill="#ea5b4c" stroke="#b83a30" stroke-width="3"/>
+    <path d="M30 18 Q30 10 34 6" fill="none" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 10 Q44 4 48 12 Q40 16 34 10Z" fill="#7cc062" stroke="#4f8f2f" stroke-width="2"/>
+    <path d="M16 26 q2 -6 8 -8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`},
+  carrot:{name:'胡蘿蔔', tag:'蔬菜', svg:`
+    <path d="M24 16 Q20 6 14 6 M28 15 Q30 4 36 4 M32 17 Q40 10 46 12" fill="none" stroke="#5e9e3e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M18 18 L40 18 Q42 22 38 30 L30 54 Q29 56 28 54 L18 28 Q16 22 18 18Z" fill="#f48b3a" stroke="#c9651e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M22 26 h6 M26 34 h6 M27 42 h4" stroke="#c9651e" stroke-width="2.5" stroke-linecap="round"/>`},
+  cookie:{name:'餅乾', tag:'甜點', svg:`
+    <circle cx="30" cy="30" r="23" fill="#e3ab6c" stroke="#b47a3e" stroke-width="3"/>
+    <circle cx="22" cy="22" r="3.5" fill="#6b4a3a"/><circle cx="36" cy="20" r="3" fill="#6b4a3a"/><circle cx="38" cy="36" r="3.5" fill="#6b4a3a"/>
+    <circle cx="22" cy="38" r="3" fill="#6b4a3a"/><circle cx="30" cy="30" r="2.5" fill="#6b4a3a"/>`},
+  strawberry:{name:'草莓', tag:'紅色水果', svg:`
+    <path d="M10 22 Q10 14 30 14 Q50 14 50 22 Q50 40 30 54 Q10 40 10 22Z" fill="#ef5a6a" stroke="#b9384a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M18 14 L24 6 L30 12 L36 6 L42 14 L30 18Z" fill="#7cc062" stroke="#4f8f2f" stroke-width="2.5" stroke-linejoin="round"/>
+    <g fill="#ffe08a"><circle cx="20" cy="26" r="1.8"/><circle cx="30" cy="26" r="1.8"/><circle cx="40" cy="26" r="1.8"/><circle cx="25" cy="35" r="1.8"/><circle cx="35" cy="35" r="1.8"/><circle cx="30" cy="44" r="1.8"/></g>`},
+  corn:{name:'玉米', tag:'蔬菜', svg:`
+    <ellipse cx="30" cy="27" rx="12" ry="22" fill="#ffd84a" stroke="#d9a22a" stroke-width="3"/>
+    <g stroke="#e6b42e" stroke-width="2"><path d="M20 18 h20 M18 26 h24 M19 34 h22 M22 42 h16 M26 8 v38 M34 8 v38"/></g>
+    <path d="M30 56 C18 54 12 42 14 30 C20 38 24 44 30 46 C36 44 40 38 46 30 C48 42 42 54 30 56Z" fill="#8cc66a" stroke="#5e9e3e" stroke-width="3" stroke-linejoin="round"/>`}
+};
+
+const LOCS = {
+  kitchen:{name:'廚房', svg:`
+    <path d="M22 14 q-4 -5 0 -10 M30 14 q-4 -5 0 -10 M38 14 q-4 -5 0 -10" fill="none" stroke="#c9c2b8" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="12" y="22" width="36" height="7" rx="3.5" fill="#8fb3c9" stroke="#5f86a0" stroke-width="2.5"/>
+    <rect x="27" y="17" width="6" height="6" rx="2" fill="#5f86a0"/>
+    <path d="M10 30 H50 V46 Q50 52 44 52 H16 Q10 52 10 46Z" fill="#a9cde0" stroke="#5f86a0" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M10 34 H4 M50 34 H56" stroke="#5f86a0" stroke-width="3.5" stroke-linecap="round"/>`},
+  pool:{name:'泳池邊', svg:`
+    <rect x="4" y="18" width="52" height="34" rx="10" fill="#8ad3ef" stroke="#3f9ac4" stroke-width="3"/>
+    <path d="M10 32 q5 -4 10 0 t10 0 t10 0 t10 0 M10 42 q5 -4 10 0 t10 0 t10 0 t10 0" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M40 6 V24 M50 6 V24 M40 12 H50 M40 19 H50" stroke="#9aa4b0" stroke-width="3" stroke-linecap="round"/>`},
+  garden:{name:'花園', svg:`
+    <path d="M30 52 V30" stroke="#5e9e3e" stroke-width="3.5"/>
+    <path d="M30 44 Q20 42 18 34 Q28 34 30 42Z M30 40 Q40 38 42 30 Q32 30 30 38Z" fill="#7cc062" stroke="#4f8f2f" stroke-width="2"/>
+    <g fill="#f48fa8" stroke="#d46f88" stroke-width="2"><circle cx="30" cy="12" r="7"/><circle cx="40" cy="20" r="7"/><circle cx="20" cy="20" r="7"/><circle cx="36" cy="30" r="7"/><circle cx="24" cy="30" r="7"/></g>
+    <circle cx="30" cy="22" r="6" fill="#ffd166" stroke="#e0a92a" stroke-width="2"/>
+    <path d="M6 54 H54" stroke="#8cc66a" stroke-width="4" stroke-linecap="round"/>`},
+  living:{name:'客廳', svg:`
+    <rect x="12" y="14" width="36" height="22" rx="8" fill="#e8876c" stroke="#b9584a" stroke-width="3"/>
+    <rect x="4" y="26" width="14" height="22" rx="6" fill="#e8876c" stroke="#b9584a" stroke-width="3"/>
+    <rect x="42" y="26" width="14" height="22" rx="6" fill="#e8876c" stroke="#b9584a" stroke-width="3"/>
+    <rect x="16" y="32" width="28" height="14" rx="5" fill="#f2a28a" stroke="#b9584a" stroke-width="3"/>
+    <path d="M10 48 v6 M50 48 v6" stroke="#8a5a3b" stroke-width="3.5" stroke-linecap="round"/>`},
+  attic:{name:'閣樓', svg:`
+    <path d="M4 34 L30 8 L56 34" fill="none" stroke="#a8683c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 30 L30 13 L48 30 V54 H12Z" fill="#f2d3a8" stroke="#a8683c" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="30" cy="34" r="9" fill="#bfe3f2" stroke="#a8683c" stroke-width="3"/>
+    <path d="M30 25 V43 M21 34 H39" stroke="#a8683c" stroke-width="2.5"/>`},
+  shed:{name:'倉庫', svg:`
+    <rect x="6" y="30" width="24" height="22" rx="2" fill="#e3b07a" stroke="#a8683c" stroke-width="3"/>
+    <rect x="30" y="30" width="24" height="22" rx="2" fill="#d9a070" stroke="#a8683c" stroke-width="3"/>
+    <rect x="16" y="8" width="24" height="22" rx="2" fill="#ecc08e" stroke="#a8683c" stroke-width="3"/>
+    <path d="M6 30 L30 52 M30 30 L6 52 M30 30 L54 52 M54 30 L30 52 M16 8 L40 30 M40 8 L16 30" stroke="#a8683c" stroke-width="2" opacity=".55"/>`}
+};
+
+const svg = (inner, vb='0 0 100 100')=>`<svg viewBox="${vb}">${inner}</svg>`;
+const aSVG = k=>svg(ANIMALS[k].svg);
+const iSVG = k=>svg(ITEMS[k].svg,'0 0 60 60');
+const lSVG = k=>svg(LOCS[k].svg,'0 0 60 60');
+const ICON = {
+  glass:`<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="#dff1fa" stroke="#8a5a3b" stroke-width="2.5"/><path d="M15 15 L21 21" stroke="#8a5a3b" stroke-width="3" stroke-linecap="round"/></svg>`,
+  food:`<svg viewBox="0 0 60 60">${ITEMS.cheese.svg}</svg>`,
+  pin:`<svg viewBox="0 0 24 24"><path d="M12 22 C6 15 5 12 5 9 a7 7 0 0 1 14 0 c0 3 -1 6 -7 13Z" fill="#e8876c" stroke="#8a5a3b" stroke-width="2"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>`,
+  paper:`<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#fff" stroke="#8a5a3b" stroke-width="2"/><path d="M8 8 H16 M8 12 H16 M8 16 H13" stroke="#e9a23b" stroke-width="2" stroke-linecap="round"/></svg>`,
+  book:`<svg viewBox="0 0 24 24"><path d="M4 4 H11 Q12 4 12 6 V21 Q12 19 10 19 H4Z M20 4 H13 Q12 4 12 6 V21 Q12 19 14 19 H20Z" fill="#f7e2bf" stroke="#8a5a3b" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  X:`<svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#d0564a" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  O:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#5e9a3a" stroke-width="3.5"/></svg>`,
+  lock:`<svg viewBox="0 0 24 24"><path d="M7 11 V8 a5 5 0 0 1 10 0 V11" fill="none" stroke="#8f857a" stroke-width="2.6"/><rect x="5" y="10" width="14" height="11" rx="3" fill="#8f857a"/><circle cx="12" cy="15.5" r="1.8" fill="#e6e0d6"/></svg>`
+};
+
+/* ================= 案件資料 =================
+   線索規則（k）：
+   at 某角色在某地 / nat 不在某地 / has 吃了某食物 / nhas 沒吃某食物
+   iat 吃某食物的在某地 / niat 吃某食物的不在某地 / gnat 一群角色都不在某地  */
+/*LEVELS*/
+const LEVELS = [
+  { title:'午後的點心時間',
+    chars:['snail','cow','mouse'], items:['cheese','apple','carrot'], locs:['pool','kitchen','garden'],
+    clues:[
+      {t:'蝸牛一整天都慢吞吞地待在泳池邊。', k:[['at','snail','pool']]},
+      {t:'老鼠說：「我看到乳牛在廚房。」', k:[['at','cow','kitchen']]},
+      {t:'乳牛只吃蔬菜。', k:[['has','cow','carrot']]},
+      {t:'老鼠沒有吃起司。', k:[['nhas','mouse','cheese']]}
+    ]},
+  { title:'閣樓的祕密',
+    chars:['rabbit','chick','mouse'], items:['cheese','cookie','strawberry'], locs:['living','garden','attic'],
+    clues:[
+      {t:'兔子在花園裡跳來跳去。', k:[['at','rabbit','garden']]},
+      {t:'小雞今天沒有去客廳。', k:[['nat','chick','living']]},
+      {t:'待在客廳的那位，吃的是餅乾。', k:[['iat','cookie','living']]},
+      {t:'兔子不喜歡起司的味道。', k:[['nhas','rabbit','cheese']]}
+    ]},
+  { title:'消失的起司片',
+    chars:['frog','cow','snail'], items:['cheese','corn','apple'], locs:['pool','shed','kitchen'],
+    clues:[
+      {t:'吃玉米的那位待在倉庫。', k:[['iat','corn','shed']]},
+      {t:'乳牛不在倉庫，也不在泳池邊。', k:[['nat','cow','shed'],['nat','cow','pool']]},
+      {t:'蝸牛討厭玉米。', k:[['nhas','snail','corn']]},
+      {t:'泳池邊的地上留著蘋果核。', k:[['iat','apple','pool']]}
+    ]},
+  { title:'跳跳俱樂部',
+    chars:['rabbit','frog','mouse'], items:['cheese','carrot','strawberry'], locs:['garden','pool','attic'],
+    clues:[
+      {t:'會跳的動物都沒有去泳池邊。', k:[['gnat',['rabbit','frog'],'pool']]},
+      {t:'兔子沒有去花園。', k:[['nat','rabbit','garden']]},
+      {t:'吃草莓的那位，有一條長長的尾巴。', k:[['has','mouse','strawberry']]},
+      {t:'胡蘿蔔是在閣樓被吃掉的。', k:[['iat','carrot','attic']]}
+    ]},
+  { title:'餅乾屑的線索',
+    chars:['chick','snail','cow'], items:['cheese','cookie','corn'], locs:['living','shed','garden'],
+    clues:[
+      {t:'有翅膀的動物不在倉庫。', k:[['nat','chick','shed']]},
+      {t:'蝸牛沒有去花園，也沒有吃玉米。', k:[['nat','snail','garden'],['nhas','snail','corn']]},
+      {t:'吃玉米的那位待在倉庫。', k:[['iat','corn','shed']]},
+      {t:'花園的草地上掉了好多餅乾屑。', k:[['iat','cookie','garden']]}
+    ]},
+  { title:'誰也不承認',
+    chars:['mouse','rabbit','chick'], items:['cheese','apple','cookie'], locs:['kitchen','attic','pool'],
+    clues:[
+      {t:'吃蘋果的那位待在泳池邊。', k:[['iat','apple','pool']]},
+      {t:'小雞沒有吃餅乾。', k:[['nhas','chick','cookie']]},
+      {t:'待在閣樓的那位沒有吃起司。', k:[['niat','cheese','attic']]},
+      {t:'兔子沒有爬上閣樓。', k:[['nat','rabbit','attic']]},
+      {t:'有長耳朵的動物怕水，沒有靠近泳池。', k:[['nat','rabbit','pool']]}
+    ]}
+];
+const GEN = {"basic":[{"title":"下雨天的點心風波","chars":["rabbit","frog","mouse"],"items":["cheese","cookie","apple"],"locs":["kitchen","attic","garden"],"clues":[{"t":"青蛙吃了蘋果。","k":[["has","frog","apple"]]},{"t":"廚房留下了起司屑。","k":[["iat","cheese","kitchen"]]},{"t":"有人在閣樓看到了老鼠。","k":[["at","mouse","attic"]]}]},{"title":"大掃除的起司謎案","chars":["rabbit","snail","mouse"],"items":["cheese","cookie","carrot"],"locs":["kitchen","attic","garden"],"clues":[{"t":"兔子說：「我看到老鼠在廚房。」","k":[["at","mouse","kitchen"]]},{"t":"吃餅乾的那位待在花園。","k":[["iat","cookie","garden"]]},{"t":"兔子只吃蔬菜。","k":[["has","rabbit","carrot"]]}]},{"title":"寒流來襲的起司謎案","chars":["mouse","chick","rabbit"],"items":["cheese","corn","cookie"],"locs":["kitchen","pool","garden"],"clues":[{"t":"長耳朵的動物一整天都待在廚房。","k":[["at","rabbit","kitchen"]]},{"t":"小雞一整天都待在花園。","k":[["at","chick","garden"]]},{"t":"有長尾巴的動物沒有吃餅乾。","k":[["nhas","mouse","cookie"]]},{"t":"兔子最喜歡玉米，今天也吃了。","k":[["has","rabbit","corn"]]}]},{"title":"停電夜的消失之謎","chars":["mouse","snail","rabbit"],"items":["cheese","apple","corn"],"locs":["garden","shed","attic"],"clues":[{"t":"兔子吃了玉米。","k":[["has","rabbit","corn"]]},{"t":"蝸牛最喜歡蘋果，今天也吃了。","k":[["has","snail","apple"]]},{"t":"兔子說：「我看到蝸牛在倉庫。」","k":[["at","snail","shed"]]},{"t":"兔子今天沒有去花園。","k":[["nat","rabbit","garden"]]}]},{"title":"露營夜的起司謎案","chars":["snail","chick","cow"],"items":["cheese","cookie","corn"],"locs":["garden","attic","living"],"clues":[{"t":"乳牛只吃蔬菜。","k":[["has","cow","corn"]]},{"t":"有角的動物不在花園。","k":[["nat","cow","garden"]]},{"t":"有人在閣樓看到了有殼的動物。","k":[["at","snail","attic"]]},{"t":"蝸牛沒有吃起司。","k":[["nhas","snail","cheese"]]}]},{"title":"大熱天的騷動","chars":["cow","snail","rabbit"],"items":["cheese","cookie","apple"],"locs":["pool","attic","living"],"clues":[{"t":"蝸牛只吃紅色水果。","k":[["has","snail","apple"]]},{"t":"閣樓留下了餅乾屑。","k":[["iat","cookie","attic"]]},{"t":"有角的動物不在泳池邊。","k":[["nat","cow","pool"]]},{"t":"有人在客廳看到了蝸牛。","k":[["at","snail","living"]]}]},{"title":"生日派對的騷動","chars":["mouse","frog","chick"],"items":["cheese","carrot","cookie"],"locs":["garden","shed","attic"],"clues":[{"t":"老鼠說：「我看到小雞在花園。」","k":[["at","chick","garden"]]},{"t":"吃胡蘿蔔的那位不在閣樓。","k":[["niat","carrot","attic"]]},{"t":"小雞說：「我看到老鼠在閣樓。」","k":[["at","mouse","attic"]]},{"t":"黃色的那位吃了餅乾。","k":[["has","chick","cookie"]]}]},{"title":"雷雨夜的祕密","chars":["cow","snail","mouse"],"items":["cheese","corn","cookie"],"locs":["kitchen","living","shed"],"clues":[{"t":"乳牛一整天都待在倉庫。","k":[["at","cow","shed"]]},{"t":"吃玉米的那位不在客廳。","k":[["niat","corn","living"]]},{"t":"乳牛吃了餅乾。","k":[["has","cow","cookie"]]},{"t":"蝸牛最喜歡玉米，今天也吃了。","k":[["has","snail","corn"]]}]},{"title":"野餐日的點心風波","chars":["snail","mouse","rabbit"],"items":["cheese","apple","corn"],"locs":["kitchen","living","attic"],"clues":[{"t":"老鼠說：「我看到蝸牛在客廳。」","k":[["at","snail","living"]]},{"t":"有殼的動物只吃蔬菜。","k":[["has","snail","corn"]]},{"t":"吃蘋果的那位不在閣樓。","k":[["niat","apple","attic"]]},{"t":"長耳朵的動物不在廚房。","k":[["nat","rabbit","kitchen"]]}]},{"title":"聖誕夜的點心風波","chars":["frog","mouse","chick"],"items":["cheese","apple","corn"],"locs":["kitchen","garden","pool"],"clues":[{"t":"青蛙不喜歡蘋果的味道。","k":[["nhas","frog","apple"]]},{"t":"青蛙不在廚房。","k":[["nat","frog","kitchen"]]},{"t":"吃玉米的那位待在泳池邊。","k":[["iat","corn","pool"]]},{"t":"青蛙說：「我看到老鼠在泳池邊。」","k":[["at","mouse","pool"]]}]},{"title":"園遊會的消失之謎","chars":["chick","snail","mouse"],"items":["cheese","strawberry","corn"],"locs":["living","shed","pool"],"clues":[{"t":"有長尾巴的動物不喜歡草莓的味道。","k":[["nhas","mouse","strawberry"]]},{"t":"有長尾巴的動物一整天都待在倉庫。","k":[["at","mouse","shed"]]},{"t":"慢吞吞的那位沒有吃玉米。","k":[["nhas","snail","corn"]]},{"t":"客廳留下了啃光的玉米梗。","k":[["iat","corn","living"]]}]},{"title":"下午茶的祕密","chars":["chick","frog","rabbit"],"items":["cheese","corn","apple"],"locs":["garden","shed","kitchen"],"clues":[{"t":"黃色的那位沒有吃玉米。","k":[["nhas","chick","corn"]]},{"t":"吃玉米的那位不在廚房。","k":[["niat","corn","kitchen"]]},{"t":"會游泳的動物最喜歡蘋果，今天也吃了。","k":[["has","frog","apple"]]},{"t":"有人在倉庫看到了小雞。","k":[["at","chick","shed"]]}]},{"title":"運動會的小腳印","chars":["rabbit","cow","mouse"],"items":["cheese","carrot","corn"],"locs":["garden","shed","kitchen"],"clues":[{"t":"吃起司的那位待在花園。","k":[["iat","cheese","garden"]]},{"t":"兔子今天沒有去廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"老鼠不在廚房。","k":[["nat","mouse","kitchen"]]},{"t":"兔子最喜歡玉米，今天也吃了。","k":[["has","rabbit","corn"]]}]},{"title":"露營夜的神祕咬痕","chars":["rabbit","cow","chick"],"items":["cheese","apple","strawberry"],"locs":["attic","garden","shed"],"clues":[{"t":"花園留下了草莓蒂頭。","k":[["iat","strawberry","garden"]]},{"t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"小雞不在閣樓。","k":[["nat","chick","attic"]]},{"t":"有角的動物最喜歡草莓，今天也吃了。","k":[["has","cow","strawberry"]]}]},{"title":"晚餐後的點心風波","chars":["mouse","rabbit","snail"],"items":["cheese","apple","corn"],"locs":["pool","garden","living"],"clues":[{"t":"長耳朵的動物一整天都待在花園。","k":[["at","rabbit","garden"]]},{"t":"吃蘋果的那位待在客廳。","k":[["iat","apple","living"]]},{"t":"老鼠一整天都待在客廳。","k":[["at","mouse","living"]]},{"t":"吃起司的那位待在花園。","k":[["iat","cheese","garden"]]}]},{"title":"下雨天的騷動","chars":["snail","mouse","frog"],"items":["cheese","strawberry","apple"],"locs":["attic","living","kitchen"],"clues":[{"t":"老鼠吃了蘋果。","k":[["has","mouse","apple"]]},{"t":"客廳留下了起司屑。","k":[["iat","cheese","living"]]},{"t":"會游泳的動物今天沒有去廚房。","k":[["nat","frog","kitchen"]]},{"t":"廚房留下了草莓蒂頭。","k":[["iat","strawberry","kitchen"]]}]},{"title":"彩虹出現時的消失之謎","chars":["rabbit","frog","chick"],"items":["cheese","cookie","corn"],"locs":["attic","living","pool"],"clues":[{"t":"小雞說：「我看到青蛙在客廳。」","k":[["at","frog","living"]]},{"t":"客廳留下了起司屑。","k":[["iat","cheese","living"]]},{"t":"待在閣樓的那位沒有吃玉米。","k":[["niat","corn","attic"]]},{"t":"有人在閣樓看到了小雞。","k":[["at","chick","attic"]]}]},{"title":"颱風天的騷動","chars":["snail","mouse","frog"],"items":["cheese","apple","corn"],"locs":["garden","pool","attic"],"clues":[{"t":"吃起司的那位待在泳池邊。","k":[["iat","cheese","pool"]]},{"t":"會跳的動物今天沒有去泳池邊。","k":[["nat","frog","pool"]]},{"t":"閣樓留下了蘋果核。","k":[["iat","apple","attic"]]},{"t":"有長尾巴的動物只吃紅色水果。","k":[["has","mouse","apple"]]}]},{"title":"雷雨夜的神祕咬痕","chars":["snail","rabbit","mouse"],"items":["cheese","corn","strawberry"],"locs":["living","garden","shed"],"clues":[{"t":"有人在倉庫看到了兔子。","k":[["at","rabbit","shed"]]},{"t":"倉庫留下了草莓蒂頭。","k":[["iat","strawberry","shed"]]},{"t":"老鼠今天沒有去花園。","k":[["nat","mouse","garden"]]},{"t":"待在花園的那位沒有吃玉米。","k":[["niat","corn","garden"]]}]},{"title":"早餐前的起司謎案","chars":["frog","cow","chick"],"items":["cheese","cookie","strawberry"],"locs":["pool","kitchen","living"],"clues":[{"t":"吃餅乾的那位待在廚房。","k":[["iat","cookie","kitchen"]]},{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"小雞不喜歡草莓的味道。","k":[["nhas","chick","strawberry"]]},{"t":"有人在泳池邊看到了乳牛。","k":[["at","cow","pool"]]}]},{"title":"萬聖節的消失之謎","chars":["rabbit","cow","frog"],"items":["cheese","strawberry","apple"],"locs":["garden","attic","pool"],"clues":[{"t":"吃蘋果的那位待在泳池邊。","k":[["iat","apple","pool"]]},{"t":"乳牛不喜歡草莓的味道。","k":[["nhas","cow","strawberry"]]},{"t":"兔子不在花園。","k":[["nat","rabbit","garden"]]},{"t":"會跳的動物都沒有去閣樓。","k":[["gnat",["rabbit","frog"],"attic"]]}]},{"title":"聖誕夜的祕密","chars":["chick","cow","mouse"],"items":["cheese","strawberry","apple"],"locs":["shed","living","kitchen"],"clues":[{"t":"有角的動物吃了草莓。","k":[["has","cow","strawberry"]]},{"t":"老鼠不在客廳。","k":[["nat","mouse","living"]]},{"t":"待在廚房的那位沒有吃蘋果。","k":[["niat","apple","kitchen"]]},{"t":"倉庫留下了草莓蒂頭。","k":[["iat","strawberry","shed"]]}]},{"title":"烤肉日的起司謎案","chars":["rabbit","frog","cow"],"items":["cheese","carrot","cookie"],"locs":["pool","garden","attic"],"clues":[{"t":"兔子沒有吃餅乾。","k":[["nhas","rabbit","cookie"]]},{"t":"有角的動物沒有吃起司。","k":[["nhas","cow","cheese"]]},{"t":"泳池邊留下了餅乾屑。","k":[["iat","cookie","pool"]]},{"t":"會跳的動物都沒有去閣樓。","k":[["gnat",["rabbit","frog"],"attic"]]}]},{"title":"月光下的點心風波","chars":["rabbit","chick","cow"],"items":["cheese","cookie","apple"],"locs":["kitchen","living","attic"],"clues":[{"t":"吃蘋果的那位待在客廳。","k":[["iat","apple","living"]]},{"t":"有人在客廳看到了小雞。","k":[["at","chick","living"]]},{"t":"兔子不在廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"待在閣樓的那位沒有吃餅乾。","k":[["niat","cookie","attic"]]}]},{"title":"大掃除的消失之謎","chars":["frog","cow","rabbit"],"items":["cheese","corn","carrot"],"locs":["garden","shed","kitchen"],"clues":[{"t":"會游泳的動物最喜歡玉米，今天也吃了。","k":[["has","frog","corn"]]},{"t":"兔子不在廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"待在廚房的那位沒有吃胡蘿蔔。","k":[["niat","carrot","kitchen"]]},{"t":"倉庫留下了啃光的玉米梗。","k":[["iat","corn","shed"]]}]},{"title":"早餐前的起司事件","chars":["mouse","snail","frog"],"items":["cheese","cookie","corn"],"locs":["attic","living","kitchen"],"clues":[{"t":"蝸牛一整天都待在客廳。","k":[["at","snail","living"]]},{"t":"吃起司的那位待在客廳。","k":[["iat","cheese","living"]]},{"t":"老鼠沒有吃玉米。","k":[["nhas","mouse","corn"]]},{"t":"吃餅乾的那位不在閣樓。","k":[["niat","cookie","attic"]]}]},{"title":"聖誕夜的起司事件","chars":["rabbit","frog","chick"],"items":["cheese","carrot","apple"],"locs":["kitchen","attic","shed"],"clues":[{"t":"有人在廚房看到了黃色的那位。","k":[["at","chick","kitchen"]]},{"t":"待在倉庫的那位沒有吃胡蘿蔔。","k":[["niat","carrot","shed"]]},{"t":"兔子一整天都待在倉庫。","k":[["at","rabbit","shed"]]},{"t":"小雞不喜歡起司的味道。","k":[["nhas","chick","cheese"]]},{"t":"小雞沒有吃胡蘿蔔。","k":[["nhas","chick","carrot"]]}]},{"title":"雷雨夜的起司事件","chars":["frog","mouse","rabbit"],"items":["cheese","carrot","corn"],"locs":["pool","shed","garden"],"clues":[{"t":"待在泳池邊的那位沒有吃起司。","k":[["niat","cheese","pool"]]},{"t":"兔子今天沒有去倉庫。","k":[["nat","rabbit","shed"]]},{"t":"兔子沒有吃起司。","k":[["nhas","rabbit","cheese"]]},{"t":"老鼠吃了玉米。","k":[["has","mouse","corn"]]},{"t":"兔子今天沒有去泳池邊。","k":[["nat","rabbit","pool"]]}]},{"title":"星期一的消失之謎","chars":["snail","mouse","rabbit"],"items":["cheese","corn","apple"],"locs":["attic","pool","kitchen"],"clues":[{"t":"有長尾巴的動物不喜歡蘋果的味道。","k":[["nhas","mouse","apple"]]},{"t":"有長尾巴的動物沒有吃起司。","k":[["nhas","mouse","cheese"]]},{"t":"老鼠不在泳池邊。","k":[["nat","mouse","pool"]]},{"t":"慢吞吞的那位沒有吃蘋果。","k":[["nhas","snail","apple"]]},{"t":"閣樓留下了蘋果核。","k":[["iat","apple","attic"]]}]},{"title":"萬聖節的點心風波","chars":["mouse","cow","frog"],"items":["cheese","corn","apple"],"locs":["kitchen","garden","pool"],"clues":[{"t":"有長尾巴的動物沒有吃起司。","k":[["nhas","mouse","cheese"]]},{"t":"老鼠不喜歡玉米的味道。","k":[["nhas","mouse","corn"]]},{"t":"吃起司的那位待在泳池邊。","k":[["iat","cheese","pool"]]},{"t":"老鼠今天沒有去花園。","k":[["nat","mouse","garden"]]},{"t":"青蛙今天沒有去花園。","k":[["nat","frog","garden"]]}]},{"title":"月光下的起司謎案","chars":["snail","frog","cow"],"items":["cheese","apple","cookie"],"locs":["living","garden","shed"],"clues":[{"t":"青蛙今天沒有去倉庫。","k":[["nat","frog","shed"]]},{"t":"花園留下了蘋果核。","k":[["iat","apple","garden"]]},{"t":"有殼的動物不在倉庫。","k":[["nat","snail","shed"]]},{"t":"客廳留下了餅乾屑。","k":[["iat","cookie","living"]]},{"t":"蝸牛今天沒有去花園。","k":[["nat","snail","garden"]]}]},{"title":"大熱天的小腳印","chars":["snail","chick","cow"],"items":["cheese","corn","strawberry"],"locs":["kitchen","shed","garden"],"clues":[{"t":"蝸牛不在倉庫。","k":[["nat","snail","shed"]]},{"t":"吃草莓的那位待在倉庫。","k":[["iat","strawberry","shed"]]},{"t":"乳牛不喜歡起司的味道。","k":[["nhas","cow","cheese"]]},{"t":"乳牛不喜歡草莓的味道。","k":[["nhas","cow","strawberry"]]},{"t":"花園留下了起司屑。","k":[["iat","cheese","garden"]]}]},{"title":"萬聖節的起司謎案","chars":["cow","chick","mouse"],"items":["cheese","strawberry","apple"],"locs":["living","attic","garden"],"clues":[{"t":"吃草莓的那位不在閣樓。","k":[["niat","strawberry","attic"]]},{"t":"老鼠最喜歡蘋果，今天也吃了。","k":[["has","mouse","apple"]]},{"t":"有長尾巴的動物不在客廳。","k":[["nat","mouse","living"]]},{"t":"吃草莓的那位不在客廳。","k":[["niat","strawberry","living"]]},{"t":"小雞不喜歡草莓的味道。","k":[["nhas","chick","strawberry"]]}]},{"title":"颱風天的消失之謎","chars":["rabbit","snail","mouse"],"items":["cheese","apple","carrot"],"locs":["kitchen","attic","pool"],"clues":[{"t":"兔子不喜歡起司的味道。","k":[["nhas","rabbit","cheese"]]},{"t":"吃蘋果的那位待在廚房。","k":[["iat","apple","kitchen"]]},{"t":"待在閣樓的那位沒有吃胡蘿蔔。","k":[["niat","carrot","attic"]]},{"t":"蝸牛不在泳池邊。","k":[["nat","snail","pool"]]},{"t":"會跳的動物今天沒有去泳池邊。","k":[["nat","rabbit","pool"]]}]},{"title":"下雨天的起司謎案","chars":["chick","snail","frog"],"items":["cheese","apple","strawberry"],"locs":["pool","attic","garden"],"clues":[{"t":"待在花園的那位沒有吃蘋果。","k":[["niat","apple","garden"]]},{"t":"小雞一整天都待在花園。","k":[["at","chick","garden"]]},{"t":"青蛙不喜歡起司的味道。","k":[["nhas","frog","cheese"]]},{"t":"小雞不喜歡起司的味道。","k":[["nhas","chick","cheese"]]},{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]}]},{"title":"午睡時間的起司事件","chars":["frog","rabbit","mouse"],"items":["cheese","corn","carrot"],"locs":["shed","pool","attic"],"clues":[{"t":"吃胡蘿蔔的那位待在倉庫。","k":[["iat","carrot","shed"]]},{"t":"青蛙不喜歡起司的味道。","k":[["nhas","frog","cheese"]]},{"t":"會游泳的動物不在倉庫。","k":[["nat","frog","shed"]]},{"t":"老鼠不喜歡起司的味道。","k":[["nhas","mouse","cheese"]]},{"t":"待在閣樓的那位沒有吃起司。","k":[["niat","cheese","attic"]]}]},{"title":"下午茶的起司謎案","chars":["chick","snail","frog"],"items":["cheese","strawberry","carrot"],"locs":["shed","kitchen","pool"],"clues":[{"t":"慢吞吞的那位沒有吃胡蘿蔔。","k":[["nhas","snail","carrot"]]},{"t":"待在倉庫的那位沒有吃草莓。","k":[["niat","strawberry","shed"]]},{"t":"待在倉庫的那位沒有吃胡蘿蔔。","k":[["niat","carrot","shed"]]},{"t":"小雞不在廚房。","k":[["nat","chick","kitchen"]]},{"t":"會游泳的動物吃了草莓。","k":[["has","frog","strawberry"]]}]},{"title":"雷雨夜的消失之謎","chars":["chick","rabbit","cow"],"items":["cheese","apple","carrot"],"locs":["living","shed","pool"],"clues":[{"t":"兔子不喜歡起司的味道。","k":[["nhas","rabbit","cheese"]]},{"t":"小雞只吃蔬菜。","k":[["has","chick","carrot"]]},{"t":"待在倉庫的那位沒有吃蘋果。","k":[["niat","apple","shed"]]},{"t":"待在泳池邊的那位沒有吃蘋果。","k":[["niat","apple","pool"]]},{"t":"乳牛今天沒有去倉庫。","k":[["nat","cow","shed"]]}]},{"title":"運動會的消失之謎","chars":["chick","snail","mouse"],"items":["cheese","cookie","carrot"],"locs":["attic","pool","shed"],"clues":[{"t":"吃胡蘿蔔的那位不在閣樓。","k":[["niat","carrot","attic"]]},{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]},{"t":"有人在閣樓看到了小雞。","k":[["at","chick","attic"]]},{"t":"有長尾巴的動物沒有吃胡蘿蔔。","k":[["nhas","mouse","carrot"]]},{"t":"有翅膀的動物不喜歡起司的味道。","k":[["nhas","chick","cheese"]]}]},{"title":"露營夜的點心風波","chars":["frog","rabbit","chick"],"items":["cheese","apple","cookie"],"locs":["garden","shed","pool"],"clues":[{"t":"吃蘋果的那位不在花園。","k":[["niat","apple","garden"]]},{"t":"兔子不喜歡蘋果的味道。","k":[["nhas","rabbit","apple"]]},{"t":"待在花園的那位沒有吃餅乾。","k":[["niat","cookie","garden"]]},{"t":"黃色的那位吃了餅乾。","k":[["has","chick","cookie"]]},{"t":"會游泳的動物今天沒有去泳池邊。","k":[["nat","frog","pool"]]}]},{"title":"萬聖節的神祕咬痕","chars":["snail","rabbit","frog"],"items":["cheese","cookie","corn"],"locs":["pool","shed","kitchen"],"clues":[{"t":"青蛙沒有吃玉米。","k":[["nhas","frog","corn"]]},{"t":"吃玉米的那位不在泳池邊。","k":[["niat","corn","pool"]]},{"t":"兔子不在倉庫。","k":[["nat","rabbit","shed"]]},{"t":"待在倉庫的那位沒有吃起司。","k":[["niat","cheese","shed"]]},{"t":"會跳的動物都沒有去泳池邊。","k":[["gnat",["rabbit","frog"],"pool"]]}]},{"title":"月光下的小腳印","chars":["cow","chick","snail"],"items":["cheese","apple","corn"],"locs":["living","shed","garden"],"clues":[{"t":"吃蘋果的那位不在客廳。","k":[["niat","apple","living"]]},{"t":"吃玉米的那位不在客廳。","k":[["niat","corn","living"]]},{"t":"待在花園的那位沒有吃蘋果。","k":[["niat","apple","garden"]]},{"t":"有角的動物一整天都待在倉庫。","k":[["at","cow","shed"]]},{"t":"黃色的那位不在花園。","k":[["nat","chick","garden"]]}]},{"title":"生日派對的神祕咬痕","chars":["frog","mouse","snail"],"items":["cheese","apple","strawberry"],"locs":["shed","living","attic"],"clues":[{"t":"吃草莓的那位不在客廳。","k":[["niat","strawberry","living"]]},{"t":"待在閣樓的那位沒有吃草莓。","k":[["niat","strawberry","attic"]]},{"t":"青蛙沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"有長尾巴的動物今天沒有去客廳。","k":[["nat","mouse","living"]]},{"t":"待在客廳的那位沒有吃蘋果。","k":[["niat","apple","living"]]},{"t":"會跳的動物不在客廳。","k":[["nat","frog","living"]]}]},{"title":"暑假的點心風波","chars":["mouse","chick","frog"],"items":["cheese","cookie","apple"],"locs":["garden","attic","living"],"clues":[{"t":"吃餅乾的那位不在客廳。","k":[["niat","cookie","living"]]},{"t":"待在花園的那位沒有吃餅乾。","k":[["niat","cookie","garden"]]},{"t":"老鼠今天沒有去客廳。","k":[["nat","mouse","living"]]},{"t":"小雞不喜歡蘋果的味道。","k":[["nhas","chick","apple"]]},{"t":"吃蘋果的那位不在花園。","k":[["niat","apple","garden"]]},{"t":"有翅膀的動物沒有吃餅乾。","k":[["nhas","chick","cookie"]]}]}],"liar":[{"title":"颱風天的謊言","chars":["frog","mouse","rabbit"],"items":["cheese","strawberry","apple"],"locs":["living","garden","kitchen"],"clues":[{"who":"frog","t":"我看到老鼠在吃起司！","k":[["has","mouse","cheese"]]},{"who":"mouse","t":"我吃的是蘋果。","k":[["has","mouse","apple"]]},{"who":"rabbit","t":"我沒有去廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"兔子不喜歡蘋果的味道。","k":[["nhas","rabbit","apple"]]},{"t":"有人在花園看到了會游泳的動物。","k":[["at","frog","garden"]]},{"t":"兔子沒有吃草莓。","k":[["nhas","rabbit","strawberry"]]}]},{"title":"下雨天的謊言","chars":["snail","frog","rabbit"],"items":["cheese","carrot","corn"],"locs":["attic","garden","shed"],"clues":[{"who":"snail","t":"起司不是在花園被吃掉的。","k":[["niat","cheese","garden"]]},{"who":"frog","t":"我整天都在倉庫。","k":[["at","frog","shed"]]},{"who":"rabbit","t":"起司不是我吃的！","k":[["nhas","rabbit","cheese"]]},{"t":"慢吞吞的那位不在倉庫。","k":[["nat","snail","shed"]]},{"t":"待在倉庫的那位沒有吃玉米。","k":[["niat","corn","shed"]]},{"t":"有人在花園看到了青蛙。","k":[["at","frog","garden"]]}]},{"title":"搬家日的謊言","chars":["chick","rabbit","snail"],"items":["cheese","cookie","carrot"],"locs":["garden","kitchen","shed"],"clues":[{"who":"chick","t":"起司不是在廚房被吃掉的。","k":[["niat","cheese","kitchen"]]},{"who":"rabbit","t":"蝸牛沒有吃起司。","k":[["nhas","snail","cheese"]]},{"who":"snail","t":"我沒有去廚房。","k":[["nat","snail","kitchen"]]},{"t":"吃胡蘿蔔的那位待在花園。","k":[["iat","carrot","garden"]]},{"t":"吃餅乾的那位不在倉庫。","k":[["niat","cookie","shed"]]},{"t":"小雞最喜歡餅乾，今天也吃了。","k":[["has","chick","cookie"]]}]},{"title":"下午茶的謊言","chars":["mouse","snail","frog"],"items":["cheese","cookie","carrot"],"locs":["living","shed","garden"],"clues":[{"who":"mouse","t":"我整天都在倉庫。","k":[["at","mouse","shed"]]},{"who":"snail","t":"我沒有吃胡蘿蔔。","k":[["nhas","snail","carrot"]]},{"who":"frog","t":"是老鼠偷吃了起司！","k":[["has","mouse","cheese"]]},{"t":"吃餅乾的那位待在客廳。","k":[["iat","cookie","living"]]},{"t":"吃起司的那位不在倉庫。","k":[["niat","cheese","shed"]]},{"t":"慢吞吞的那位不在客廳。","k":[["nat","snail","living"]]}]},{"title":"大掃除的不在場證明","chars":["chick","rabbit","mouse"],"items":["cheese","carrot","cookie"],"locs":["living","shed","pool"],"clues":[{"who":"chick","t":"起司不是在倉庫被吃掉的。","k":[["niat","cheese","shed"]]},{"who":"rabbit","t":"老鼠沒有吃起司。","k":[["nhas","mouse","cheese"]]},{"who":"mouse","t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"小雞不在客廳。","k":[["nat","chick","living"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]},{"t":"老鼠最喜歡胡蘿蔔，今天也吃了。","k":[["has","mouse","carrot"]]}]},{"title":"晚餐後的謊言","chars":["chick","mouse","frog"],"items":["cheese","corn","cookie"],"locs":["kitchen","living","pool"],"clues":[{"who":"chick","t":"偷吃起司的那位在泳池邊！","k":[["iat","cheese","pool"]]},{"who":"mouse","t":"我沒有吃起司！","k":[["nhas","mouse","cheese"]]},{"who":"frog","t":"我沒有去泳池邊。","k":[["nat","frog","pool"]]},{"t":"老鼠不喜歡玉米的味道。","k":[["nhas","mouse","corn"]]},{"t":"吃餅乾的那位待在客廳。","k":[["iat","cookie","living"]]},{"t":"吃玉米的那位不在廚房。","k":[["niat","corn","kitchen"]]}]},{"title":"星期一的假口供","chars":["frog","cow","chick"],"items":["cheese","strawberry","apple"],"locs":["kitchen","attic","pool"],"clues":[{"who":"frog","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"who":"cow","t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"who":"chick","t":"乳牛沒有吃起司。","k":[["nhas","cow","cheese"]]},{"t":"吃起司的那位不在廚房。","k":[["niat","cheese","kitchen"]]},{"t":"待在廚房的那位沒有吃草莓。","k":[["niat","strawberry","kitchen"]]},{"t":"乳牛一整天都待在泳池邊。","k":[["at","cow","pool"]]}]},{"title":"寒流來襲的假口供","chars":["rabbit","mouse","frog"],"items":["cheese","corn","apple"],"locs":["shed","attic","pool"],"clues":[{"who":"rabbit","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"who":"mouse","t":"我一直待在倉庫。","k":[["at","mouse","shed"]]},{"who":"frog","t":"我沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"老鼠只吃蔬菜。","k":[["has","mouse","corn"]]},{"t":"老鼠說：「我看到青蛙在泳池邊。」","k":[["at","frog","pool"]]},{"t":"待在閣樓的那位沒有吃起司。","k":[["niat","cheese","attic"]]}]},{"title":"起霧的早晨的假口供","chars":["rabbit","cow","snail"],"items":["cheese","strawberry","apple"],"locs":["shed","kitchen","garden"],"clues":[{"who":"rabbit","t":"我沒有吃蘋果。","k":[["nhas","rabbit","apple"]]},{"who":"cow","t":"蝸牛沒有吃起司。","k":[["nhas","snail","cheese"]]},{"who":"snail","t":"偷吃起司的那位在花園！","k":[["iat","cheese","garden"]]},{"t":"兔子不喜歡起司的味道。","k":[["nhas","rabbit","cheese"]]},{"t":"待在花園的那位沒有吃起司。","k":[["niat","cheese","garden"]]},{"t":"蝸牛一整天都待在倉庫。","k":[["at","snail","shed"]]}]},{"title":"生日派對的悄悄話","chars":["mouse","chick","cow"],"items":["cheese","corn","carrot"],"locs":["shed","living","kitchen"],"clues":[{"who":"mouse","t":"我沒有吃胡蘿蔔。","k":[["nhas","mouse","carrot"]]},{"who":"chick","t":"是乳牛偷吃了起司！","k":[["has","cow","cheese"]]},{"who":"cow","t":"我沒有去客廳。","k":[["nat","cow","living"]]},{"t":"吃玉米的那位待在客廳。","k":[["iat","corn","living"]]},{"t":"乳牛沒有吃胡蘿蔔。","k":[["nhas","cow","carrot"]]},{"t":"吃胡蘿蔔的那位待在倉庫。","k":[["iat","carrot","shed"]]}]},{"title":"聖誕夜的假口供","chars":["cow","rabbit","frog"],"items":["cheese","cookie","strawberry"],"locs":["kitchen","attic","shed"],"clues":[{"who":"cow","t":"起司不是我吃的！","k":[["nhas","cow","cheese"]]},{"who":"rabbit","t":"起司不是在廚房被吃掉的。","k":[["niat","cheese","kitchen"]]},{"who":"frog","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"t":"有角的動物不在閣樓。","k":[["nat","cow","attic"]]},{"t":"青蛙今天沒有去倉庫。","k":[["nat","frog","shed"]]},{"t":"吃餅乾的那位待在閣樓。","k":[["iat","cookie","attic"]]}]},{"title":"搬家日的假口供","chars":["rabbit","frog","snail"],"items":["cheese","cookie","apple"],"locs":["garden","attic","living"],"clues":[{"who":"rabbit","t":"我一直待在閣樓。","k":[["at","rabbit","attic"]]},{"who":"frog","t":"我一直待在花園。","k":[["at","frog","garden"]]},{"who":"snail","t":"我整天都在花園。","k":[["at","snail","garden"]]},{"t":"有殼的動物沒有吃蘋果。","k":[["nhas","snail","apple"]]},{"t":"客廳留下了蘋果核。","k":[["iat","apple","living"]]},{"t":"兔子不喜歡餅乾的味道。","k":[["nhas","rabbit","cookie"]]}]},{"title":"下午茶的不在場證明","chars":["snail","cow","rabbit"],"items":["cheese","strawberry","corn"],"locs":["attic","living","pool"],"clues":[{"who":"snail","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"who":"cow","t":"我整天都在閣樓。","k":[["at","cow","attic"]]},{"who":"rabbit","t":"起司不是在客廳被吃掉的。","k":[["niat","cheese","living"]]},{"t":"待在閣樓的那位沒有吃玉米。","k":[["niat","corn","attic"]]},{"t":"有殼的動物只吃紅色水果。","k":[["has","snail","strawberry"]]},{"t":"有角的動物不在泳池邊。","k":[["nat","cow","pool"]]}]},{"title":"搬家日的悄悄話","chars":["chick","frog","mouse"],"items":["cheese","strawberry","corn"],"locs":["living","pool","garden"],"clues":[{"who":"chick","t":"我沒有吃草莓。","k":[["nhas","chick","strawberry"]]},{"who":"frog","t":"我吃的是草莓。","k":[["has","frog","strawberry"]]},{"who":"mouse","t":"我沒有去客廳。","k":[["nat","mouse","living"]]},{"t":"有人在泳池邊看到了會游泳的動物。","k":[["at","frog","pool"]]},{"t":"吃草莓的那位不在泳池邊。","k":[["niat","strawberry","pool"]]},{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]}]},{"title":"暑假的說謊者","chars":["rabbit","cow","frog"],"items":["cheese","cookie","corn"],"locs":["pool","attic","kitchen"],"clues":[{"who":"rabbit","t":"我吃的是餅乾。","k":[["has","rabbit","cookie"]]},{"who":"cow","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"who":"frog","t":"我吃的是玉米。","k":[["has","frog","corn"]]},{"t":"待在廚房的那位沒有吃玉米。","k":[["niat","corn","kitchen"]]},{"t":"有角的動物今天沒有去閣樓。","k":[["nat","cow","attic"]]},{"t":"閣樓留下了餅乾屑。","k":[["iat","cookie","attic"]]}]},{"title":"下午茶的假口供","chars":["mouse","rabbit","snail"],"items":["cheese","corn","cookie"],"locs":["pool","garden","attic"],"clues":[{"who":"mouse","t":"我沒有吃起司！","k":[["nhas","mouse","cheese"]]},{"who":"rabbit","t":"蝸牛沒有吃起司。","k":[["nhas","snail","cheese"]]},{"who":"snail","t":"我沒有吃餅乾。","k":[["nhas","snail","cookie"]]},{"t":"蝸牛吃了玉米。","k":[["has","snail","corn"]]},{"t":"長耳朵的動物今天沒有去泳池邊。","k":[["nat","rabbit","pool"]]},{"t":"蝸牛說：「我看到老鼠在閣樓。」","k":[["at","mouse","attic"]]}]},{"title":"野餐日的不在場證明","chars":["cow","mouse","chick"],"items":["cheese","strawberry","cookie"],"locs":["kitchen","pool","attic"],"clues":[{"who":"cow","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"who":"mouse","t":"我沒有去閣樓。","k":[["nat","mouse","attic"]]},{"who":"chick","t":"起司不是在泳池邊被吃掉的。","k":[["niat","cheese","pool"]]},{"t":"泳池邊留下了草莓蒂頭。","k":[["iat","strawberry","pool"]]},{"t":"待在閣樓的那位沒有吃餅乾。","k":[["niat","cookie","attic"]]},{"t":"小雞今天沒有去廚房。","k":[["nat","chick","kitchen"]]}]},{"title":"生日派對的說謊者","chars":["frog","rabbit","mouse"],"items":["cheese","strawberry","apple"],"locs":["attic","shed","garden"],"clues":[{"who":"frog","t":"我吃的是蘋果。","k":[["has","frog","apple"]]},{"who":"rabbit","t":"偷吃起司的那位在花園！","k":[["iat","cheese","garden"]]},{"who":"mouse","t":"我沒有去閣樓。","k":[["nat","mouse","attic"]]},{"t":"閣樓留下了蘋果核。","k":[["iat","apple","attic"]]},{"t":"有長尾巴的動物不在倉庫。","k":[["nat","mouse","shed"]]},{"t":"有人在閣樓看到了青蛙。","k":[["at","frog","attic"]]}]},{"title":"月光下的不在場證明","chars":["frog","cow","mouse"],"items":["cheese","carrot","strawberry"],"locs":["living","shed","garden"],"clues":[{"who":"frog","t":"我吃的是草莓。","k":[["has","frog","strawberry"]]},{"who":"cow","t":"是老鼠偷吃了起司！","k":[["has","mouse","cheese"]]},{"who":"mouse","t":"我沒有吃起司！","k":[["nhas","mouse","cheese"]]},{"t":"吃草莓的那位待在花園。","k":[["iat","strawberry","garden"]]},{"t":"乳牛沒有吃起司。","k":[["nhas","cow","cheese"]]},{"t":"青蛙說：「我看到老鼠在客廳。」","k":[["at","mouse","living"]]}]},{"title":"大熱天的謊言","chars":["rabbit","cow","frog"],"items":["cheese","apple","carrot"],"locs":["garden","living","pool"],"clues":[{"who":"rabbit","t":"我沒有去花園。","k":[["nat","rabbit","garden"]]},{"who":"cow","t":"兔子沒有吃起司。","k":[["nhas","rabbit","cheese"]]},{"who":"frog","t":"起司不是我吃的！","k":[["nhas","frog","cheese"]]},{"t":"吃胡蘿蔔的那位待在客廳。","k":[["iat","carrot","living"]]},{"t":"青蛙今天沒有去客廳。","k":[["nat","frog","living"]]},{"t":"有人在泳池邊看到了有角的動物。","k":[["at","cow","pool"]]}]},{"title":"運動會的假口供","chars":["frog","rabbit","mouse"],"items":["cheese","carrot","cookie"],"locs":["pool","garden","kitchen"],"clues":[{"who":"frog","t":"我吃的是胡蘿蔔。","k":[["has","frog","carrot"]]},{"who":"rabbit","t":"我看到老鼠在吃起司！","k":[["has","mouse","cheese"]]},{"who":"mouse","t":"我沒有去廚房。","k":[["nat","mouse","kitchen"]]},{"t":"吃胡蘿蔔的那位不在廚房。","k":[["niat","carrot","kitchen"]]},{"t":"老鼠今天沒有去花園。","k":[["nat","mouse","garden"]]},{"t":"花園留下了餅乾屑。","k":[["iat","cookie","garden"]]}]},{"title":"彩虹出現時的謊言","chars":["chick","frog","cow"],"items":["cheese","cookie","carrot"],"locs":["pool","living","attic"],"clues":[{"who":"chick","t":"我一直待在閣樓。","k":[["at","chick","attic"]]},{"who":"frog","t":"是乳牛偷吃了起司！","k":[["has","cow","cheese"]]},{"who":"cow","t":"偷吃起司的那位在客廳！","k":[["iat","cheese","living"]]},{"t":"會游泳的動物吃了胡蘿蔔。","k":[["has","frog","carrot"]]},{"t":"待在客廳的那位沒有吃胡蘿蔔。","k":[["niat","carrot","living"]]}]},{"title":"大掃除的說謊者","chars":["frog","chick","snail"],"items":["cheese","strawberry","cookie"],"locs":["kitchen","living","garden"],"clues":[{"who":"frog","t":"是小雞偷吃了起司！","k":[["has","chick","cheese"]]},{"who":"chick","t":"偷吃起司的那位在廚房！","k":[["iat","cheese","kitchen"]]},{"who":"snail","t":"好啦……起司是我吃的。","k":[["has","snail","cheese"]]},{"t":"有人在客廳看到了小雞。","k":[["at","chick","living"]]},{"t":"青蛙沒有吃餅乾。","k":[["nhas","frog","cookie"]]}]},{"title":"月光下的假口供","chars":["mouse","rabbit","frog"],"items":["cheese","corn","cookie"],"locs":["garden","shed","attic"],"clues":[{"who":"mouse","t":"好啦……起司是我吃的。","k":[["has","mouse","cheese"]]},{"who":"rabbit","t":"我吃的是玉米。","k":[["has","rabbit","corn"]]},{"who":"frog","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"t":"吃餅乾的那位待在倉庫。","k":[["iat","cookie","shed"]]},{"t":"閣樓留下了啃光的玉米梗。","k":[["iat","corn","attic"]]}]},{"title":"大掃除的悄悄話","chars":["mouse","snail","cow"],"items":["cheese","apple","strawberry"],"locs":["shed","garden","pool"],"clues":[{"who":"mouse","t":"起司不是在花園被吃掉的。","k":[["niat","cheese","garden"]]},{"who":"snail","t":"好啦……起司是我吃的。","k":[["has","snail","cheese"]]},{"who":"cow","t":"我看到老鼠在吃起司！","k":[["has","mouse","cheese"]]},{"t":"有人在倉庫看到了慢吞吞的那位。","k":[["at","snail","shed"]]},{"t":"蝸牛吃了草莓。","k":[["has","snail","strawberry"]]}]},{"title":"早餐前的不在場證明","chars":["rabbit","cow","frog"],"items":["cheese","apple","cookie"],"locs":["pool","garden","kitchen"],"clues":[{"who":"rabbit","t":"我看到乳牛在吃起司！","k":[["has","cow","cheese"]]},{"who":"cow","t":"我沒有去泳池邊。","k":[["nat","cow","pool"]]},{"who":"frog","t":"我沒有吃餅乾。","k":[["nhas","frog","cookie"]]},{"t":"泳池邊留下了餅乾屑。","k":[["iat","cookie","pool"]]},{"t":"有人在廚房看到了兔子。","k":[["at","rabbit","kitchen"]]}]},{"title":"露營夜的謊言","chars":["rabbit","cow","frog"],"items":["cheese","apple","cookie"],"locs":["attic","kitchen","shed"],"clues":[{"who":"rabbit","t":"是青蛙偷吃了起司！","k":[["has","frog","cheese"]]},{"who":"cow","t":"起司不是在閣樓被吃掉的。","k":[["niat","cheese","attic"]]},{"who":"frog","t":"我沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"兔子說：「我看到青蛙在倉庫。」","k":[["at","frog","shed"]]},{"t":"長耳朵的動物沒有吃起司。","k":[["nhas","rabbit","cheese"]]}]},{"title":"早餐前的悄悄話","chars":["chick","cow","frog"],"items":["cheese","apple","corn"],"locs":["garden","living","shed"],"clues":[{"who":"chick","t":"青蛙沒有吃起司。","k":[["nhas","frog","cheese"]]},{"who":"cow","t":"起司不是在花園被吃掉的。","k":[["niat","cheese","garden"]]},{"who":"frog","t":"偷吃起司的那位在客廳！","k":[["iat","cheese","living"]]},{"t":"吃玉米的那位待在花園。","k":[["iat","corn","garden"]]},{"t":"乳牛說：「我看到小雞在客廳。」","k":[["at","chick","living"]]}]},{"title":"烤肉日的假口供","chars":["frog","cow","mouse"],"items":["cheese","apple","cookie"],"locs":["pool","attic","garden"],"clues":[{"who":"frog","t":"我整天都在閣樓。","k":[["at","frog","attic"]]},{"who":"cow","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"who":"mouse","t":"我吃的是餅乾。","k":[["has","mouse","cookie"]]},{"t":"會跳的動物不喜歡起司的味道。","k":[["nhas","frog","cheese"]]},{"t":"泳池邊留下了蘋果核。","k":[["iat","apple","pool"]]}]},{"title":"起霧的早晨的悄悄話","chars":["frog","cow","snail"],"items":["cheese","corn","apple"],"locs":["garden","pool","living"],"clues":[{"who":"frog","t":"我一直待在泳池邊。","k":[["at","frog","pool"]]},{"who":"cow","t":"我一直待在客廳。","k":[["at","cow","living"]]},{"who":"snail","t":"起司不是在客廳被吃掉的。","k":[["niat","cheese","living"]]},{"t":"吃蘋果的那位待在泳池邊。","k":[["iat","apple","pool"]]},{"t":"慢吞吞的那位沒有吃玉米。","k":[["nhas","snail","corn"]]}]},{"title":"下雨天的悄悄話","chars":["chick","rabbit","frog"],"items":["cheese","corn","strawberry"],"locs":["attic","garden","shed"],"clues":[{"who":"chick","t":"我沒有吃起司！","k":[["nhas","chick","cheese"]]},{"who":"rabbit","t":"我整天都在花園。","k":[["at","rabbit","garden"]]},{"who":"frog","t":"我沒有吃玉米。","k":[["nhas","frog","corn"]]},{"t":"吃玉米的那位待在倉庫。","k":[["iat","corn","shed"]]},{"t":"青蛙最喜歡草莓，今天也吃了。","k":[["has","frog","strawberry"]]}]},{"title":"暑假的謊言","chars":["mouse","cow","snail"],"items":["cheese","apple","carrot"],"locs":["shed","attic","living"],"clues":[{"who":"mouse","t":"起司不是我吃的！","k":[["nhas","mouse","cheese"]]},{"who":"cow","t":"是蝸牛偷吃了起司！","k":[["has","snail","cheese"]]},{"who":"snail","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"t":"吃胡蘿蔔的那位不在倉庫。","k":[["niat","carrot","shed"]]},{"t":"乳牛一整天都待在倉庫。","k":[["at","cow","shed"]]}]},{"title":"暑假的假口供","chars":["frog","cow","rabbit"],"items":["cheese","corn","apple"],"locs":["attic","garden","shed"],"clues":[{"who":"frog","t":"我吃的是玉米。","k":[["has","frog","corn"]]},{"who":"cow","t":"我沒有去閣樓。","k":[["nat","cow","attic"]]},{"who":"rabbit","t":"我一直待在閣樓。","k":[["at","rabbit","attic"]]},{"t":"乳牛說：「我看到青蛙在花園。」","k":[["at","frog","garden"]]},{"t":"倉庫留下了蘋果核。","k":[["iat","apple","shed"]]}]},{"title":"烤肉日的謊言","chars":["frog","snail","cow"],"items":["cheese","apple","strawberry"],"locs":["living","kitchen","shed"],"clues":[{"who":"frog","t":"偷吃起司的那位在倉庫！","k":[["iat","cheese","shed"]]},{"who":"snail","t":"起司不是在廚房被吃掉的。","k":[["niat","cheese","kitchen"]]},{"who":"cow","t":"我看到青蛙在吃起司！起司不是在倉庫被吃掉的。","k":[["has","frog","cheese"],["niat","cheese","shed"]]},{"t":"青蛙沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"乳牛最喜歡草莓，今天也吃了。","k":[["has","cow","strawberry"]]},{"t":"有角的動物不在倉庫。","k":[["nat","cow","shed"]]}]},{"title":"露營夜的假口供","chars":["cow","mouse","rabbit"],"items":["cheese","carrot","corn"],"locs":["living","attic","shed"],"clues":[{"who":"cow","t":"起司不是在客廳被吃掉的。","k":[["niat","cheese","living"]]},{"who":"mouse","t":"我沒有去客廳。","k":[["nat","mouse","living"]]},{"who":"rabbit","t":"乳牛沒有吃起司。起司不是在閣樓被吃掉的。","k":[["nhas","cow","cheese"],["niat","cheese","attic"]]},{"t":"乳牛最喜歡胡蘿蔔，今天也吃了。","k":[["has","cow","carrot"]]},{"t":"兔子今天沒有去客廳。","k":[["nat","rabbit","living"]]}]},{"title":"颱風天的假口供","chars":["rabbit","mouse","cow"],"items":["cheese","corn","carrot"],"locs":["garden","shed","attic"],"clues":[{"who":"rabbit","t":"乳牛沒有吃起司。","k":[["nhas","cow","cheese"]]},{"who":"mouse","t":"起司不是在倉庫被吃掉的。我沒有去花園。","k":[["niat","cheese","shed"],["nat","mouse","garden"]]},{"who":"cow","t":"我沒有去閣樓。","k":[["nat","cow","attic"]]},{"t":"老鼠說：「我看到兔子在倉庫。」","k":[["at","rabbit","shed"]]},{"t":"倉庫留下了啃光的玉米梗。","k":[["iat","corn","shed"]]}]},{"title":"萬聖節的悄悄話","chars":["mouse","chick","frog"],"items":["cheese","strawberry","apple"],"locs":["kitchen","living","garden"],"clues":[{"who":"mouse","t":"小雞沒有吃起司。我沒有吃草莓。","k":[["nhas","chick","cheese"],["nhas","mouse","strawberry"]]},{"who":"chick","t":"我一直待在廚房。偷吃起司的那位在客廳！","k":[["at","chick","kitchen"],["iat","cheese","living"]]},{"who":"frog","t":"我沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"會游泳的動物不在花園。","k":[["nat","frog","garden"]]},{"t":"老鼠不在花園。","k":[["nat","mouse","garden"]]},{"t":"有翅膀的動物不喜歡蘋果的味道。","k":[["nhas","chick","apple"]]}]},{"title":"下雨天的說謊者","chars":["mouse","chick","rabbit"],"items":["cheese","corn","cookie"],"locs":["attic","pool","shed"],"clues":[{"who":"mouse","t":"起司不是我吃的！","k":[["nhas","mouse","cheese"]]},{"who":"chick","t":"起司不是在倉庫被吃掉的。","k":[["niat","cheese","shed"]]},{"who":"rabbit","t":"起司不是在倉庫被吃掉的。我沒有去泳池邊。","k":[["niat","cheese","shed"],["nat","rabbit","pool"]]},{"t":"兔子不喜歡餅乾的味道。","k":[["nhas","rabbit","cookie"]]},{"t":"吃玉米的那位不在倉庫。","k":[["niat","corn","shed"]]}]},{"title":"烤肉日的悄悄話","chars":["chick","mouse","cow"],"items":["cheese","apple","strawberry"],"locs":["garden","kitchen","living"],"clues":[{"who":"chick","t":"偷吃起司的那位在客廳！我一直待在客廳。","k":[["iat","cheese","living"],["at","chick","living"]]},{"who":"mouse","t":"起司不是在客廳被吃掉的。小雞沒有吃起司。","k":[["niat","cheese","living"],["nhas","chick","cheese"]]},{"who":"cow","t":"我看到小雞在吃起司！","k":[["has","chick","cheese"]]},{"t":"吃草莓的那位待在廚房。","k":[["iat","strawberry","kitchen"]]},{"t":"有角的動物不在花園。","k":[["nat","cow","garden"]]}]},{"title":"萬聖節的說謊者","chars":["mouse","cow","chick"],"items":["cheese","carrot","cookie"],"locs":["shed","attic","garden"],"clues":[{"who":"mouse","t":"起司不是在閣樓被吃掉的。我沒有去花園。","k":[["niat","cheese","attic"],["nat","mouse","garden"]]},{"who":"cow","t":"起司不是在倉庫被吃掉的。","k":[["niat","cheese","shed"]]},{"who":"chick","t":"我整天都在閣樓。我沒有去倉庫。","k":[["at","chick","attic"],["nat","chick","shed"]]},{"t":"小雞不在閣樓。","k":[["nat","chick","attic"]]},{"t":"有長尾巴的動物沒有吃餅乾。","k":[["nhas","mouse","cookie"]]}]},{"title":"園遊會的謊言","chars":["rabbit","cow","mouse"],"items":["cheese","strawberry","corn"],"locs":["shed","living","kitchen"],"clues":[{"who":"rabbit","t":"我沒有吃草莓。老鼠沒有吃起司。","k":[["nhas","rabbit","strawberry"],["nhas","mouse","cheese"]]},{"who":"cow","t":"我沒有吃起司！","k":[["nhas","cow","cheese"]]},{"who":"mouse","t":"我一直待在客廳。我沒有吃草莓。","k":[["at","mouse","living"],["nhas","mouse","strawberry"]]},{"t":"吃草莓的那位待在廚房。","k":[["iat","strawberry","kitchen"]]},{"t":"吃玉米的那位待在客廳。","k":[["iat","corn","living"]]}]},{"title":"月光下的謊言","chars":["snail","frog","cow"],"items":["cheese","corn","cookie"],"locs":["living","kitchen","pool"],"clues":[{"who":"snail","t":"我沒有去泳池邊。起司不是在泳池邊被吃掉的。","k":[["nat","snail","pool"],["niat","cheese","pool"]]},{"who":"frog","t":"我整天都在泳池邊。","k":[["at","frog","pool"]]},{"who":"cow","t":"我沒有吃玉米。我沒有去廚房。","k":[["nhas","cow","corn"],["nat","cow","kitchen"]]},{"t":"蝸牛只吃蔬菜。","k":[["has","snail","corn"]]},{"t":"蝸牛今天沒有去客廳。","k":[["nat","snail","living"]]}]},{"title":"萬聖節的不在場證明","chars":["cow","chick","mouse"],"items":["cheese","carrot","apple"],"locs":["garden","attic","shed"],"clues":[{"who":"cow","t":"我整天都在花園。","k":[["at","cow","garden"]]},{"who":"chick","t":"老鼠沒有吃起司。我整天都在花園。","k":[["nhas","mouse","cheese"],["at","chick","garden"]]},{"who":"mouse","t":"我沒有去倉庫。小雞沒有吃起司。","k":[["nat","mouse","shed"],["nhas","chick","cheese"]]},{"t":"有角的動物最喜歡蘋果，今天也吃了。","k":[["has","cow","apple"]]}]},{"title":"搬家日的說謊者","chars":["rabbit","frog","cow"],"items":["cheese","corn","apple"],"locs":["attic","living","pool"],"clues":[{"who":"rabbit","t":"我整天都在客廳。青蛙沒有吃起司。","k":[["at","rabbit","living"],["nhas","frog","cheese"]]},{"who":"frog","t":"我沒有去客廳。起司不是在閣樓被吃掉的。","k":[["nat","frog","living"],["niat","cheese","attic"]]},{"who":"cow","t":"我沒有吃蘋果。","k":[["nhas","cow","apple"]]},{"t":"青蛙不在泳池邊。","k":[["nat","frog","pool"]]}]},{"title":"颱風天的不在場證明","chars":["frog","rabbit","chick"],"items":["cheese","apple","corn"],"locs":["attic","kitchen","garden"],"clues":[{"who":"frog","t":"我沒有去廚房。是小雞偷吃了起司！","k":[["nat","frog","kitchen"],["has","chick","cheese"]]},{"who":"rabbit","t":"我看到小雞在吃起司！","k":[["has","chick","cheese"]]},{"who":"chick","t":"起司不是在花園被吃掉的。是兔子偷吃了起司！","k":[["niat","cheese","garden"],["has","rabbit","cheese"]]},{"t":"兔子沒有吃蘋果。","k":[["nhas","rabbit","apple"]]}]},{"title":"生日派對的假口供","chars":["chick","snail","rabbit"],"items":["cheese","apple","cookie"],"locs":["kitchen","shed","garden"],"clues":[{"who":"chick","t":"我沒有吃餅乾。偷吃起司的那位在廚房！","k":[["nhas","chick","cookie"],["iat","cheese","kitchen"]]},{"who":"snail","t":"起司不是在倉庫被吃掉的。我沒有去倉庫。","k":[["niat","cheese","shed"],["nat","snail","shed"]]},{"who":"rabbit","t":"我吃的是蘋果。小雞沒有吃起司。","k":[["has","rabbit","apple"],["nhas","chick","cheese"]]},{"t":"廚房留下了蘋果核。","k":[["iat","apple","kitchen"]]}]},{"title":"晚餐後的假口供","chars":["snail","mouse","rabbit"],"items":["cheese","cookie","corn"],"locs":["kitchen","shed","attic"],"clues":[{"who":"snail","t":"好啦……起司是我吃的。起司不是在閣樓被吃掉的。","k":[["has","snail","cheese"],["niat","cheese","attic"]]},{"who":"mouse","t":"我沒有去閣樓。我沒有吃餅乾。","k":[["nat","mouse","attic"],["nhas","mouse","cookie"]]},{"who":"rabbit","t":"我沒有吃玉米。好啦……起司是我吃的。","k":[["nhas","rabbit","corn"],["has","rabbit","cheese"]]},{"t":"老鼠今天沒有去倉庫。","k":[["nat","mouse","shed"]]}]},{"title":"彩虹出現時的假口供","chars":["chick","mouse","cow"],"items":["cheese","apple","strawberry"],"locs":["kitchen","garden","living"],"clues":[{"who":"chick","t":"好啦……起司是我吃的。起司不是在花園被吃掉的。","k":[["has","chick","cheese"],["niat","cheese","garden"]]},{"who":"mouse","t":"乳牛沒有吃起司。我沒有去客廳。","k":[["nhas","cow","cheese"],["nat","mouse","living"]]},{"who":"cow","t":"偷吃起司的那位在客廳！小雞沒有吃起司。","k":[["iat","cheese","living"],["nhas","chick","cheese"]]},{"t":"乳牛最喜歡草莓，今天也吃了。","k":[["has","cow","strawberry"]]}]},{"title":"雷雨夜的謊言","chars":["cow","chick","rabbit"],"items":["cheese","strawberry","apple"],"locs":["attic","pool","living"],"clues":[{"who":"cow","t":"起司不是在泳池邊被吃掉的。偷吃起司的那位在閣樓！","k":[["niat","cheese","pool"],["iat","cheese","attic"]]},{"who":"chick","t":"我一直待在泳池邊。起司不是在泳池邊被吃掉的。","k":[["at","chick","pool"],["niat","cheese","pool"]]},{"who":"rabbit","t":"我吃的是草莓。我看到乳牛在吃起司！","k":[["has","rabbit","strawberry"],["has","cow","cheese"]]},{"t":"泳池邊留下了草莓蒂頭。","k":[["iat","strawberry","pool"]]}]},{"title":"早餐前的說謊者","chars":["frog","mouse","cow"],"items":["cheese","strawberry","carrot"],"locs":["attic","pool","kitchen"],"clues":[{"who":"frog","t":"是乳牛偷吃了起司！我整天都在閣樓。","k":[["has","cow","cheese"],["at","frog","attic"]]},{"who":"mouse","t":"乳牛沒有吃起司。我吃的是草莓。","k":[["nhas","cow","cheese"],["has","mouse","strawberry"]]},{"who":"cow","t":"我看到青蛙在吃起司！我整天都在廚房。","k":[["has","frog","cheese"],["at","cow","kitchen"]]}]}]};
+const GEN2 = {"basic":[{"title":"停電夜的騷動","chars":["cow","rabbit","mouse"],"items":["cheese","carrot","apple"],"locs":["kitchen","pool","garden"],"clues":[{"t":"兔子最喜歡蘋果，今天也吃了。","k":[["has","rabbit","apple"]]},{"t":"吃蘋果的那位待在花園。","k":[["iat","apple","garden"]]},{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]},{"t":"老鼠今天沒有去泳池邊。","k":[["nat","mouse","pool"]]}]},{"title":"烤肉日的起司事件","chars":["snail","rabbit","chick"],"items":["cheese","carrot","apple"],"locs":["garden","kitchen","attic"],"clues":[{"t":"吃胡蘿蔔的那位待在閣樓。","k":[["iat","carrot","attic"]]},{"t":"吃起司的那位不在廚房。","k":[["niat","cheese","kitchen"]]},{"t":"小雞一整天都待在廚房。","k":[["at","chick","kitchen"]]},{"t":"有殼的動物不在閣樓。","k":[["nat","snail","attic"]]}]},{"title":"運動會的騷動","chars":["rabbit","cow","chick"],"items":["cheese","apple","corn"],"locs":["shed","living","garden"],"clues":[{"t":"乳牛一整天都待在客廳。","k":[["at","cow","living"]]},{"t":"黃色的那位今天沒有去倉庫。","k":[["nat","chick","shed"]]},{"t":"倉庫留下了啃光的玉米梗。","k":[["iat","corn","shed"]]},{"t":"吃起司的那位不在花園。","k":[["niat","cheese","garden"]]}]},{"title":"聖誕夜的起司謎案","chars":["mouse","snail","cow"],"items":["cheese","carrot","strawberry"],"locs":["shed","garden","attic"],"clues":[{"t":"待在閣樓的那位沒有吃起司。","k":[["niat","cheese","attic"]]},{"t":"有長尾巴的動物今天沒有去倉庫。","k":[["nat","mouse","shed"]]},{"t":"蝸牛說：「我看到乳牛在閣樓。」","k":[["at","cow","attic"]]},{"t":"花園留下了草莓蒂頭。","k":[["iat","strawberry","garden"]]}]},{"title":"起霧的早晨的消失之謎","chars":["cow","frog","mouse"],"items":["cheese","apple","strawberry"],"locs":["kitchen","shed","garden"],"clues":[{"t":"待在廚房的那位沒有吃蘋果。","k":[["niat","apple","kitchen"]]},{"t":"有人在廚房看到了青蛙。","k":[["at","frog","kitchen"]]},{"t":"乳牛不在倉庫。","k":[["nat","cow","shed"]]},{"t":"倉庫留下了草莓蒂頭。","k":[["iat","strawberry","shed"]]}]},{"title":"大掃除的騷動","chars":["chick","rabbit","snail"],"items":["cheese","corn","cookie"],"locs":["pool","attic","shed"],"clues":[{"t":"倉庫留下了啃光的玉米梗。","k":[["iat","corn","shed"]]},{"t":"蝸牛沒有吃餅乾。","k":[["nhas","snail","cookie"]]},{"t":"吃餅乾的那位不在閣樓。","k":[["niat","cookie","attic"]]},{"t":"蝸牛說：「我看到兔子在倉庫。」","k":[["at","rabbit","shed"]]}]},{"title":"野餐日的神祕咬痕","chars":["frog","cow","snail"],"items":["cheese","carrot","apple"],"locs":["pool","garden","attic"],"clues":[{"t":"吃胡蘿蔔的那位不在泳池邊。","k":[["niat","carrot","pool"]]},{"t":"蝸牛最喜歡胡蘿蔔，今天也吃了。","k":[["has","snail","carrot"]]},{"t":"待在泳池邊的那位沒有吃蘋果。","k":[["niat","apple","pool"]]},{"t":"乳牛一整天都待在閣樓。","k":[["at","cow","attic"]]}]},{"title":"露營夜的騷動","chars":["rabbit","snail","chick"],"items":["cheese","strawberry","apple"],"locs":["shed","pool","living"],"clues":[{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"吃蘋果的那位待在倉庫。","k":[["iat","apple","shed"]]},{"t":"長耳朵的動物一整天都待在泳池邊。","k":[["at","rabbit","pool"]]},{"t":"小雞不喜歡蘋果的味道。","k":[["nhas","chick","apple"]]}]},{"title":"運動會的神祕咬痕","chars":["rabbit","mouse","cow"],"items":["cheese","apple","strawberry"],"locs":["kitchen","living","garden"],"clues":[{"t":"老鼠吃了蘋果。","k":[["has","mouse","apple"]]},{"t":"客廳留下了起司屑。","k":[["iat","cheese","living"]]},{"t":"乳牛不在廚房。","k":[["nat","cow","kitchen"]]},{"t":"吃草莓的那位不在花園。","k":[["niat","strawberry","garden"]]}]},{"title":"寒流來襲的騷動","chars":["snail","rabbit","mouse"],"items":["cheese","carrot","apple"],"locs":["living","pool","attic"],"clues":[{"t":"蝸牛一整天都待在客廳。","k":[["at","snail","living"]]},{"t":"閣樓留下了蘋果核。","k":[["iat","apple","attic"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]},{"t":"老鼠沒有吃蘋果。","k":[["nhas","mouse","apple"]]}]},{"title":"大熱天的起司事件","chars":["cow","chick","snail"],"items":["cheese","apple","corn"],"locs":["attic","pool","garden"],"clues":[{"t":"花園留下了啃光的玉米梗。","k":[["iat","corn","garden"]]},{"t":"有角的動物不在泳池邊。","k":[["nat","cow","pool"]]},{"t":"乳牛說：「我看到蝸牛在閣樓。」","k":[["at","snail","attic"]]},{"t":"吃蘋果的那位不在閣樓。","k":[["niat","apple","attic"]]}]},{"title":"園遊會的起司謎案","chars":["cow","rabbit","chick"],"items":["cheese","cookie","apple"],"locs":["pool","shed","kitchen"],"clues":[{"t":"會跳的動物吃了蘋果。","k":[["has","rabbit","apple"]]},{"t":"吃起司的那位不在倉庫。","k":[["niat","cheese","shed"]]},{"t":"乳牛今天沒有去廚房。","k":[["nat","cow","kitchen"]]},{"t":"小雞只吃甜點。","k":[["has","chick","cookie"]]},{"t":"小雞不在廚房。","k":[["nat","chick","kitchen"]]}]},{"title":"下雨天的消失之謎","chars":["chick","frog","rabbit"],"items":["cheese","corn","strawberry"],"locs":["shed","pool","garden"],"clues":[{"t":"待在泳池邊的那位沒有吃玉米。","k":[["niat","corn","pool"]]},{"t":"小雞說：「我看到青蛙在泳池邊。」","k":[["at","frog","pool"]]},{"t":"會跳的動物都沒有去倉庫。","k":[["gnat",["rabbit","frog"],"shed"]]},{"t":"吃起司的那位待在花園。","k":[["iat","cheese","garden"]]}]},{"title":"野餐日的騷動","chars":["chick","frog","mouse"],"items":["cheese","carrot","cookie"],"locs":["pool","garden","attic"],"clues":[{"t":"青蛙沒有吃餅乾。","k":[["nhas","frog","cookie"]]},{"t":"有翅膀的動物沒有吃餅乾。","k":[["nhas","chick","cookie"]]},{"t":"吃餅乾的那位待在閣樓。","k":[["iat","cookie","attic"]]},{"t":"會跳的動物沒有吃起司。","k":[["nhas","frog","cheese"]]},{"t":"小雞今天沒有去泳池邊。","k":[["nat","chick","pool"]]}]},{"title":"早餐前的騷動","chars":["mouse","frog","cow"],"items":["cheese","corn","carrot"],"locs":["garden","shed","pool"],"clues":[{"t":"有長尾巴的動物不在倉庫。","k":[["nat","mouse","shed"]]},{"t":"青蛙沒有吃起司。","k":[["nhas","frog","cheese"]]},{"t":"有長尾巴的動物不在泳池邊。","k":[["nat","mouse","pool"]]},{"t":"青蛙沒有吃玉米。","k":[["nhas","frog","corn"]]},{"t":"吃玉米的那位待在倉庫。","k":[["iat","corn","shed"]]}]},{"title":"起霧的早晨的小腳印","chars":["cow","mouse","chick"],"items":["cheese","apple","cookie"],"locs":["kitchen","pool","attic"],"clues":[{"t":"小雞不喜歡蘋果的味道。","k":[["nhas","chick","apple"]]},{"t":"小雞今天沒有去泳池邊。","k":[["nat","chick","pool"]]},{"t":"有翅膀的動物沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"有人在閣樓看到了乳牛。","k":[["at","cow","attic"]]},{"t":"待在泳池邊的那位沒有吃起司。","k":[["niat","cheese","pool"]]}]},{"title":"起霧的早晨的起司謎案","chars":["frog","rabbit","snail"],"items":["cheese","carrot","cookie"],"locs":["living","garden","kitchen"],"clues":[{"t":"青蛙不喜歡起司的味道。","k":[["nhas","frog","cheese"]]},{"t":"兔子說：「我看到蝸牛在客廳。」","k":[["at","snail","living"]]},{"t":"兔子不喜歡胡蘿蔔的味道。","k":[["nhas","rabbit","carrot"]]},{"t":"待在花園的那位沒有吃胡蘿蔔。","k":[["niat","carrot","garden"]]},{"t":"會游泳的動物不在廚房。","k":[["nat","frog","kitchen"]]}]},{"title":"早餐前的點心風波","chars":["snail","cow","rabbit"],"items":["cheese","carrot","corn"],"locs":["attic","pool","garden"],"clues":[{"t":"乳牛不在泳池邊。","k":[["nat","cow","pool"]]},{"t":"乳牛沒有吃玉米。","k":[["nhas","cow","corn"]]},{"t":"兔子不在閣樓。","k":[["nat","rabbit","attic"]]},{"t":"吃起司的那位待在泳池邊。","k":[["iat","cheese","pool"]]},{"t":"有殼的動物沒有吃玉米。","k":[["nhas","snail","corn"]]}]},{"title":"園遊會的小腳印","chars":["rabbit","cow","frog"],"items":["cheese","apple","carrot"],"locs":["garden","pool","living"],"clues":[{"t":"客廳留下了蘋果核。","k":[["iat","apple","living"]]},{"t":"待在花園的那位沒有吃起司。","k":[["niat","cheese","garden"]]},{"t":"會跳的動物都沒有去泳池邊。","k":[["gnat",["rabbit","frog"],"pool"]]},{"t":"兔子不在客廳。","k":[["nat","rabbit","living"]]}]},{"title":"起霧的早晨的騷動","chars":["chick","frog","mouse"],"items":["cheese","apple","strawberry"],"locs":["pool","living","kitchen"],"clues":[{"t":"吃蘋果的那位不在泳池邊。","k":[["niat","apple","pool"]]},{"t":"待在廚房的那位沒有吃草莓。","k":[["niat","strawberry","kitchen"]]},{"t":"小雞不喜歡蘋果的味道。","k":[["nhas","chick","apple"]]},{"t":"小雞說：「我看到老鼠在客廳。」","k":[["at","mouse","living"]]},{"t":"會跳的動物一整天都待在泳池邊。","k":[["at","frog","pool"]]}]},{"title":"彩虹出現時的小腳印","chars":["mouse","frog","cow"],"items":["cheese","corn","carrot"],"locs":["living","attic","garden"],"clues":[{"t":"吃玉米的那位不在閣樓。","k":[["niat","corn","attic"]]},{"t":"會跳的動物一整天都待在閣樓。","k":[["at","frog","attic"]]},{"t":"乳牛一整天都待在客廳。","k":[["at","cow","living"]]},{"t":"吃玉米的那位不在花園。","k":[["niat","corn","garden"]]},{"t":"老鼠不喜歡起司的味道。","k":[["nhas","mouse","cheese"]]}]},{"title":"萬聖節的起司事件","chars":["mouse","snail","rabbit"],"items":["cheese","cookie","strawberry"],"locs":["attic","pool","garden"],"clues":[{"t":"蝸牛沒有吃餅乾。","k":[["nhas","snail","cookie"]]},{"t":"蝸牛不喜歡草莓的味道。","k":[["nhas","snail","strawberry"]]},{"t":"吃草莓的那位待在花園。","k":[["iat","strawberry","garden"]]},{"t":"吃起司的那位待在泳池邊。","k":[["iat","cheese","pool"]]},{"t":"兔子今天沒有去花園。","k":[["nat","rabbit","garden"]]}]},{"title":"彩虹出現時的祕密","chars":["cow","chick","snail"],"items":["cheese","corn","apple"],"locs":["pool","garden","kitchen"],"clues":[{"t":"花園留下了啃光的玉米梗。","k":[["iat","corn","garden"]]},{"t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"乳牛不在廚房。","k":[["nat","cow","kitchen"]]},{"t":"小雞不在泳池邊。","k":[["nat","chick","pool"]]},{"t":"吃起司的那位待在廚房。","k":[["iat","cheese","kitchen"]]}]},{"title":"月光下的消失之謎","chars":["mouse","snail","cow"],"items":["cheese","cookie","apple"],"locs":["kitchen","pool","attic"],"clues":[{"t":"蝸牛沒有吃蘋果。","k":[["nhas","snail","apple"]]},{"t":"慢吞吞的那位不喜歡起司的味道。","k":[["nhas","snail","cheese"]]},{"t":"吃起司的那位待在泳池邊。","k":[["iat","cheese","pool"]]},{"t":"有長尾巴的動物今天沒有去廚房。","k":[["nat","mouse","kitchen"]]},{"t":"閣樓留下了餅乾屑。","k":[["iat","cookie","attic"]]}]},{"title":"月光下的騷動","chars":["chick","frog","snail"],"items":["cheese","strawberry","corn"],"locs":["pool","kitchen","garden"],"clues":[{"t":"蝸牛不在廚房。","k":[["nat","snail","kitchen"]]},{"t":"吃草莓的那位待在廚房。","k":[["iat","strawberry","kitchen"]]},{"t":"會跳的動物不喜歡草莓的味道。","k":[["nhas","frog","strawberry"]]},{"t":"蝸牛不喜歡玉米的味道。","k":[["nhas","snail","corn"]]},{"t":"待在泳池邊的那位沒有吃玉米。","k":[["niat","corn","pool"]]}]},{"title":"野餐日的祕密","chars":["snail","chick","rabbit"],"items":["cheese","strawberry","corn"],"locs":["living","kitchen","shed"],"clues":[{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"小雞今天沒有去倉庫。","k":[["nat","chick","shed"]]},{"t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"倉庫留下了草莓蒂頭。","k":[["iat","strawberry","shed"]]},{"t":"蝸牛不喜歡起司的味道。","k":[["nhas","snail","cheese"]]}]},{"title":"停電夜的祕密","chars":["snail","rabbit","cow"],"items":["cheese","cookie","corn"],"locs":["pool","attic","kitchen"],"clues":[{"t":"兔子沒有吃餅乾。","k":[["nhas","rabbit","cookie"]]},{"t":"吃玉米的那位待在泳池邊。","k":[["iat","corn","pool"]]},{"t":"乳牛不在泳池邊。","k":[["nat","cow","pool"]]},{"t":"兔子今天沒有去泳池邊。","k":[["nat","rabbit","pool"]]},{"t":"待在廚房的那位沒有吃起司。","k":[["niat","cheese","kitchen"]]}]},{"title":"下雨天的起司事件","chars":["cow","snail","chick"],"items":["cheese","cookie","strawberry"],"locs":["shed","kitchen","pool"],"clues":[{"t":"吃草莓的那位不在倉庫。","k":[["niat","strawberry","shed"]]},{"t":"小雞不喜歡起司的味道。","k":[["nhas","chick","cheese"]]},{"t":"有殼的動物只吃紅色水果。","k":[["has","snail","strawberry"]]},{"t":"小雞不在廚房。","k":[["nat","chick","kitchen"]]},{"t":"吃餅乾的那位不在倉庫。","k":[["niat","cookie","shed"]]}]},{"title":"搬家日的點心風波","chars":["frog","mouse","chick"],"items":["cheese","carrot","corn"],"locs":["shed","living","attic"],"clues":[{"t":"青蛙不喜歡玉米的味道。","k":[["nhas","frog","corn"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]},{"t":"青蛙沒有吃胡蘿蔔。","k":[["nhas","frog","carrot"]]},{"t":"閣樓留下了啃光的玉米梗。","k":[["iat","corn","attic"]]},{"t":"老鼠不喜歡玉米的味道。","k":[["nhas","mouse","corn"]]}]},{"title":"聖誕夜的消失之謎","chars":["mouse","frog","chick"],"items":["cheese","strawberry","corn"],"locs":["pool","kitchen","living"],"clues":[{"t":"黃色的那位不喜歡草莓的味道。","k":[["nhas","chick","strawberry"]]},{"t":"有長尾巴的動物沒有吃玉米。","k":[["nhas","mouse","corn"]]},{"t":"客廳留下了草莓蒂頭。","k":[["iat","strawberry","living"]]},{"t":"小雞今天沒有去廚房。","k":[["nat","chick","kitchen"]]},{"t":"待在泳池邊的那位沒有吃玉米。","k":[["niat","corn","pool"]]}]},{"title":"大熱天的消失之謎","chars":["snail","cow","frog"],"items":["cheese","cookie","apple"],"locs":["shed","attic","pool"],"clues":[{"t":"會游泳的動物不在泳池邊。","k":[["nat","frog","pool"]]},{"t":"有角的動物吃了蘋果。","k":[["has","cow","apple"]]},{"t":"待在閣樓的那位沒有吃蘋果。","k":[["niat","apple","attic"]]},{"t":"蝸牛不喜歡起司的味道。","k":[["nhas","snail","cheese"]]},{"t":"待在閣樓的那位沒有吃起司。","k":[["niat","cheese","attic"]]}]},{"title":"大掃除的點心風波","chars":["cow","mouse","rabbit"],"items":["cheese","carrot","corn"],"locs":["living","pool","attic"],"clues":[{"t":"乳牛今天沒有去客廳。","k":[["nat","cow","living"]]},{"t":"乳牛今天沒有去泳池邊。","k":[["nat","cow","pool"]]},{"t":"有長尾巴的動物不在客廳。","k":[["nat","mouse","living"]]},{"t":"客廳留下了起司屑。","k":[["iat","cheese","living"]]},{"t":"吃胡蘿蔔的那位不在閣樓。","k":[["niat","carrot","attic"]]}]},{"title":"野餐日的起司事件","chars":["frog","cow","snail"],"items":["cheese","carrot","cookie"],"locs":["kitchen","shed","attic"],"clues":[{"t":"吃起司的那位待在閣樓。","k":[["iat","cheese","attic"]]},{"t":"乳牛不喜歡餅乾的味道。","k":[["nhas","cow","cookie"]]},{"t":"青蛙不喜歡胡蘿蔔的味道。","k":[["nhas","frog","carrot"]]},{"t":"吃餅乾的那位不在倉庫。","k":[["niat","cookie","shed"]]},{"t":"有角的動物不在倉庫。","k":[["nat","cow","shed"]]}]},{"title":"星期一的起司事件","chars":["rabbit","mouse","frog"],"items":["cheese","strawberry","corn"],"locs":["pool","garden","kitchen"],"clues":[{"t":"青蛙不喜歡玉米的味道。","k":[["nhas","frog","corn"]]},{"t":"青蛙今天沒有去花園。","k":[["nat","frog","garden"]]},{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]},{"t":"吃玉米的那位待在廚房。","k":[["iat","corn","kitchen"]]},{"t":"長耳朵的動物沒有吃起司。","k":[["nhas","rabbit","cheese"]]}]},{"title":"寒流來襲的神祕咬痕","chars":["snail","frog","chick"],"items":["cheese","corn","apple"],"locs":["shed","pool","kitchen"],"clues":[{"t":"蝸牛不喜歡玉米的味道。","k":[["nhas","snail","corn"]]},{"t":"青蛙沒有吃玉米。","k":[["nhas","frog","corn"]]},{"t":"泳池邊留下了起司屑。","k":[["iat","cheese","pool"]]},{"t":"吃蘋果的那位不在廚房。","k":[["niat","apple","kitchen"]]},{"t":"蝸牛不在倉庫。","k":[["nat","snail","shed"]]}]},{"title":"園遊會的祕密","chars":["rabbit","mouse","frog"],"items":["cheese","cookie","carrot"],"locs":["garden","living","pool"],"clues":[{"t":"兔子今天沒有去泳池邊。","k":[["nat","rabbit","pool"]]},{"t":"老鼠今天沒有去花園。","k":[["nat","mouse","garden"]]},{"t":"吃起司的那位不在花園。","k":[["niat","cheese","garden"]]},{"t":"長耳朵的動物不在花園。","k":[["nat","rabbit","garden"]]},{"t":"客廳留下了胡蘿蔔葉子。","k":[["iat","carrot","living"]]}]},{"title":"烤肉日的騷動","chars":["rabbit","chick","cow"],"items":["cheese","carrot","apple"],"locs":["shed","pool","attic"],"clues":[{"t":"吃起司的那位不在閣樓。","k":[["niat","cheese","attic"]]},{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]},{"t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"長耳朵的動物只吃紅色水果。","k":[["has","rabbit","apple"]]},{"t":"小雞不在泳池邊。","k":[["nat","chick","pool"]]}]},{"title":"寒流來襲的小腳印","chars":["mouse","frog","chick"],"items":["cheese","corn","cookie"],"locs":["garden","living","shed"],"clues":[{"t":"小雞沒有吃起司。","k":[["nhas","chick","cheese"]]},{"t":"待在客廳的那位沒有吃餅乾。","k":[["niat","cookie","living"]]},{"t":"黃色的那位今天沒有去客廳。","k":[["nat","chick","living"]]},{"t":"吃起司的那位不在客廳。","k":[["niat","cheese","living"]]},{"t":"老鼠說：「我看到青蛙在花園。」","k":[["at","frog","garden"]]}]},{"title":"搬家日的小腳印","chars":["chick","mouse","snail"],"items":["cheese","apple","strawberry"],"locs":["kitchen","pool","living"],"clues":[{"t":"黃色的那位今天沒有去泳池邊。","k":[["nat","chick","pool"]]},{"t":"吃蘋果的那位不在客廳。","k":[["niat","apple","living"]]},{"t":"老鼠不喜歡草莓的味道。","k":[["nhas","mouse","strawberry"]]},{"t":"吃草莓的那位不在客廳。","k":[["niat","strawberry","living"]]},{"t":"蝸牛最喜歡蘋果，今天也吃了。","k":[["has","snail","apple"]]}]},{"title":"颱風天的神祕咬痕","chars":["chick","frog","snail"],"items":["cheese","apple","carrot"],"locs":["shed","garden","kitchen"],"clues":[{"t":"待在花園的那位沒有吃起司。","k":[["niat","cheese","garden"]]},{"t":"青蛙沒有吃起司。","k":[["nhas","frog","cheese"]]},{"t":"黃色的那位不喜歡起司的味道。","k":[["nhas","chick","cheese"]]},{"t":"青蛙沒有吃蘋果。","k":[["nhas","frog","apple"]]},{"t":"有殼的動物今天沒有去廚房。","k":[["nat","snail","kitchen"]]},{"t":"青蛙今天沒有去花園。","k":[["nat","frog","garden"]]}]},{"title":"星期一的騷動","chars":["rabbit","cow","frog"],"items":["cheese","corn","apple"],"locs":["living","shed","kitchen"],"clues":[{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"長耳朵的動物不在廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"青蛙說：「我看到乳牛在倉庫。」","k":[["at","cow","shed"]]},{"t":"吃玉米的那位不在客廳。","k":[["niat","corn","living"]]},{"t":"待在廚房的那位沒有吃起司。","k":[["niat","cheese","kitchen"]]}]},{"title":"暑假的起司事件","chars":["cow","frog","mouse"],"items":["cheese","carrot","cookie"],"locs":["living","kitchen","attic"],"clues":[{"t":"有角的動物最喜歡胡蘿蔔，今天也吃了。","k":[["has","cow","carrot"]]},{"t":"青蛙不喜歡餅乾的味道。","k":[["nhas","frog","cookie"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]},{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"吃胡蘿蔔的那位不在廚房。","k":[["niat","carrot","kitchen"]]}]},{"title":"烤肉日的點心風波","chars":["snail","frog","rabbit"],"items":["cheese","cookie","apple"],"locs":["living","attic","pool"],"clues":[{"t":"待在閣樓的那位沒有吃餅乾。","k":[["niat","cookie","attic"]]},{"t":"待在閣樓的那位沒有吃起司。","k":[["niat","cheese","attic"]]},{"t":"有人在客廳看到了長耳朵的動物。","k":[["at","rabbit","living"]]},{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]},{"t":"青蛙不在泳池邊。","k":[["nat","frog","pool"]]}]},{"title":"彩虹出現時的起司事件","chars":["rabbit","snail","mouse"],"items":["cheese","strawberry","cookie"],"locs":["attic","shed","living"],"clues":[{"t":"老鼠最喜歡餅乾，今天也吃了。","k":[["has","mouse","cookie"]]},{"t":"待在客廳的那位沒有吃餅乾。","k":[["niat","cookie","living"]]},{"t":"吃起司的那位不在客廳。","k":[["niat","cheese","living"]]},{"t":"吃起司的那位不在閣樓。","k":[["niat","cheese","attic"]]},{"t":"兔子不喜歡草莓的味道。","k":[["nhas","rabbit","strawberry"]]}]},{"title":"萬聖節的小腳印","chars":["cow","mouse","rabbit"],"items":["cheese","cookie","carrot"],"locs":["garden","attic","kitchen"],"clues":[{"t":"有角的動物今天沒有去花園。","k":[["nat","cow","garden"]]},{"t":"待在花園的那位沒有吃胡蘿蔔。","k":[["niat","carrot","garden"]]},{"t":"兔子不喜歡胡蘿蔔的味道。","k":[["nhas","rabbit","carrot"]]},{"t":"會跳的動物今天沒有去廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"吃起司的那位不在花園。","k":[["niat","cheese","garden"]]},{"t":"會跳的動物今天沒有去花園。","k":[["nat","rabbit","garden"]]}]},{"title":"晚餐後的騷動","chars":["frog","cow","chick"],"items":["cheese","corn","strawberry"],"locs":["garden","living","kitchen"],"clues":[{"t":"吃玉米的那位不在廚房。","k":[["niat","corn","kitchen"]]},{"t":"乳牛今天沒有去花園。","k":[["nat","cow","garden"]]},{"t":"會跳的動物今天沒有去客廳。","k":[["nat","frog","living"]]},{"t":"青蛙不在花園。","k":[["nat","frog","garden"]]},{"t":"會游泳的動物沒有吃起司。","k":[["nhas","frog","cheese"]]},{"t":"吃玉米的那位不在花園。","k":[["niat","corn","garden"]]}]},{"title":"下雨天的祕密","chars":["cow","mouse","rabbit"],"items":["cheese","apple","carrot"],"locs":["kitchen","shed","pool"],"clues":[{"t":"會跳的動物不在廚房。","k":[["nat","rabbit","kitchen"]]},{"t":"乳牛不在廚房。","k":[["nat","cow","kitchen"]]},{"t":"待在廚房的那位沒有吃胡蘿蔔。","k":[["niat","carrot","kitchen"]]},{"t":"吃蘋果的那位不在廚房。","k":[["niat","apple","kitchen"]]},{"t":"吃胡蘿蔔的那位不在倉庫。","k":[["niat","carrot","shed"]]},{"t":"長耳朵的動物不在倉庫。","k":[["nat","rabbit","shed"]]}]},{"title":"停電夜的神祕咬痕","chars":["mouse","chick","frog"],"items":["cheese","strawberry","cookie"],"locs":["kitchen","attic","living"],"clues":[{"t":"待在客廳的那位沒有吃草莓。","k":[["niat","strawberry","living"]]},{"t":"吃起司的那位不在閣樓。","k":[["niat","cheese","attic"]]},{"t":"青蛙不在客廳。","k":[["nat","frog","living"]]},{"t":"待在閣樓的那位沒有吃草莓。","k":[["niat","strawberry","attic"]]},{"t":"青蛙今天沒有去廚房。","k":[["nat","frog","kitchen"]]},{"t":"老鼠今天沒有去廚房。","k":[["nat","mouse","kitchen"]]}]},{"title":"運動會的起司謎案","chars":["cow","snail","mouse"],"items":["cheese","corn","carrot"],"locs":["living","kitchen","garden"],"clues":[{"t":"蝸牛今天沒有去廚房。","k":[["nat","snail","kitchen"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]},{"t":"待在客廳的那位沒有吃玉米。","k":[["niat","corn","living"]]},{"t":"待在廚房的那位沒有吃玉米。","k":[["niat","corn","kitchen"]]},{"t":"乳牛沒有吃胡蘿蔔。","k":[["nhas","cow","carrot"]]},{"t":"有殼的動物沒有吃起司。","k":[["nhas","snail","cheese"]]}]},{"title":"寒流來襲的點心風波","chars":["mouse","snail","cow"],"items":["cheese","strawberry","carrot"],"locs":["pool","living","shed"],"clues":[{"t":"吃起司的那位不在泳池邊。","k":[["niat","cheese","pool"]]},{"t":"吃草莓的那位不在泳池邊。","k":[["niat","strawberry","pool"]]},{"t":"老鼠沒有吃草莓。","k":[["nhas","mouse","strawberry"]]},{"t":"吃草莓的那位不在倉庫。","k":[["niat","strawberry","shed"]]},{"t":"蝸牛不喜歡草莓的味道。","k":[["nhas","snail","strawberry"]]},{"t":"老鼠沒有吃起司。","k":[["nhas","mouse","cheese"]]}]}],"liar":[{"title":"晚餐後的說謊者","chars":["mouse","snail","frog"],"items":["cheese","cookie","strawberry"],"locs":["living","kitchen","garden"],"clues":[{"who":"mouse","t":"偷吃起司的那位在廚房！","k":[["iat","cheese","kitchen"]]},{"who":"snail","t":"偷吃起司的那位在花園！起司不是在廚房被吃掉的。","k":[["iat","cheese","garden"],["niat","cheese","kitchen"]]},{"who":"frog","t":"我沒有吃起司！起司不是在花園被吃掉的。","k":[["nhas","frog","cheese"],["niat","cheese","garden"]]},{"t":"吃草莓的那位不在花園。","k":[["niat","strawberry","garden"]]},{"t":"蝸牛不在廚房。","k":[["nat","snail","kitchen"]]},{"t":"青蛙一整天都待在花園。","k":[["at","frog","garden"]]}]},{"title":"星期一的謊言","chars":["rabbit","chick","mouse"],"items":["cheese","carrot","apple"],"locs":["shed","attic","living"],"clues":[{"who":"rabbit","t":"我整天都在客廳。","k":[["at","rabbit","living"]]},{"who":"chick","t":"起司不是在客廳被吃掉的。我看到老鼠在吃起司！","k":[["niat","cheese","living"],["has","mouse","cheese"]]},{"who":"mouse","t":"我吃的是胡蘿蔔。","k":[["has","mouse","carrot"]]},{"t":"吃胡蘿蔔的那位不在倉庫。","k":[["niat","carrot","shed"]]},{"t":"兔子吃了蘋果。","k":[["has","rabbit","apple"]]}]},{"title":"生日派對的謊言","chars":["frog","rabbit","snail"],"items":["cheese","cookie","strawberry"],"locs":["shed","kitchen","pool"],"clues":[{"who":"frog","t":"起司不是在泳池邊被吃掉的。起司不是我吃的！","k":[["niat","cheese","pool"],["nhas","frog","cheese"]]},{"who":"rabbit","t":"偷吃起司的那位在倉庫！","k":[["iat","cheese","shed"]]},{"who":"snail","t":"我沒有吃起司！","k":[["nhas","snail","cheese"]]},{"t":"待在泳池邊的那位沒有吃餅乾。","k":[["niat","cookie","pool"]]},{"t":"蝸牛說：「我看到兔子在泳池邊。」","k":[["at","rabbit","pool"]]}]},{"title":"早餐前的謊言","chars":["rabbit","mouse","frog"],"items":["cheese","corn","carrot"],"locs":["attic","living","kitchen"],"clues":[{"who":"rabbit","t":"偷吃起司的那位在廚房！","k":[["iat","cheese","kitchen"]]},{"who":"mouse","t":"我沒有去廚房。我沒有吃玉米。","k":[["nat","mouse","kitchen"],["nhas","mouse","corn"]]},{"who":"frog","t":"我沒有去廚房。","k":[["nat","frog","kitchen"]]},{"t":"老鼠說：「我看到青蛙在廚房。」","k":[["at","frog","kitchen"]]},{"t":"待在閣樓的那位沒有吃胡蘿蔔。","k":[["niat","carrot","attic"]]}]},{"title":"大熱天的假口供","chars":["chick","frog","snail"],"items":["cheese","cookie","apple"],"locs":["shed","attic","pool"],"clues":[{"who":"chick","t":"起司不是在倉庫被吃掉的。我沒有去閣樓。","k":[["niat","cheese","shed"],["nat","chick","attic"]]},{"who":"frog","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"who":"snail","t":"我沒有去泳池邊。","k":[["nat","snail","pool"]]},{"t":"黃色的那位最喜歡蘋果，今天也吃了。","k":[["has","chick","apple"]]},{"t":"小雞說：「我看到蝸牛在閣樓。」","k":[["at","snail","attic"]]}]},{"title":"烤肉日的說謊者","chars":["snail","mouse","chick"],"items":["cheese","corn","carrot"],"locs":["living","garden","shed"],"clues":[{"who":"snail","t":"我整天都在花園。","k":[["at","snail","garden"]]},{"who":"mouse","t":"我沒有吃玉米。","k":[["nhas","mouse","corn"]]},{"who":"chick","t":"蝸牛沒有吃起司。我一直待在倉庫。","k":[["nhas","snail","cheese"],["at","chick","shed"]]},{"t":"小雞一整天都待在客廳。","k":[["at","chick","living"]]}]},{"title":"野餐日的假口供","chars":["frog","mouse","rabbit"],"items":["cheese","strawberry","apple"],"locs":["shed","living","kitchen"],"clues":[{"who":"frog","t":"我沒有去客廳。我吃的是草莓。","k":[["nat","frog","living"],["has","frog","strawberry"]]},{"who":"mouse","t":"起司不是在客廳被吃掉的。","k":[["niat","cheese","living"]]},{"who":"rabbit","t":"我整天都在倉庫。","k":[["at","rabbit","shed"]]},{"t":"老鼠吃了草莓。","k":[["has","mouse","strawberry"]]}]},{"title":"停電夜的不在場證明","chars":["frog","chick","mouse"],"items":["cheese","corn","apple"],"locs":["shed","kitchen","attic"],"clues":[{"who":"frog","t":"起司不是在閣樓被吃掉的。","k":[["niat","cheese","attic"]]},{"who":"chick","t":"我一直待在閣樓。我吃的是玉米。","k":[["at","chick","attic"],["has","chick","corn"]]},{"who":"mouse","t":"我沒有吃蘋果。我沒有去廚房。","k":[["nhas","mouse","apple"],["nat","mouse","kitchen"]]},{"t":"老鼠說：「我看到小雞在倉庫。」","k":[["at","chick","shed"]]},{"t":"倉庫留下了蘋果核。","k":[["iat","apple","shed"]]}]},{"title":"大熱天的說謊者","chars":["snail","frog","mouse"],"items":["cheese","corn","carrot"],"locs":["attic","garden","shed"],"clues":[{"who":"snail","t":"是青蛙偷吃了起司！","k":[["has","frog","cheese"]]},{"who":"frog","t":"我沒有去閣樓。老鼠沒有吃起司。","k":[["nat","frog","attic"],["nhas","mouse","cheese"]]},{"who":"mouse","t":"我整天都在花園。我沒有吃玉米。","k":[["at","mouse","garden"],["nhas","mouse","corn"]]},{"t":"慢吞吞的那位不在閣樓。","k":[["nat","snail","attic"]]},{"t":"青蛙不在倉庫。","k":[["nat","frog","shed"]]}]},{"title":"彩虹出現時的說謊者","chars":["chick","cow","mouse"],"items":["cheese","apple","corn"],"locs":["attic","kitchen","garden"],"clues":[{"who":"chick","t":"乳牛沒有吃起司。好啦……起司是我吃的。","k":[["nhas","cow","cheese"],["has","chick","cheese"]]},{"who":"cow","t":"是小雞偷吃了起司！","k":[["has","chick","cheese"]]},{"who":"mouse","t":"偷吃起司的那位在閣樓！我沒有去閣樓。","k":[["iat","cheese","attic"],["nat","mouse","attic"]]},{"t":"待在閣樓的那位沒有吃蘋果。","k":[["niat","apple","attic"]]},{"t":"乳牛說：「我看到小雞在花園。」","k":[["at","chick","garden"]]}]},{"title":"寒流來襲的說謊者","chars":["snail","cow","frog"],"items":["cheese","apple","corn"],"locs":["attic","shed","pool"],"clues":[{"who":"snail","t":"是乳牛偷吃了起司！偷吃起司的那位在泳池邊！","k":[["has","cow","cheese"],["iat","cheese","pool"]]},{"who":"cow","t":"起司不是在閣樓被吃掉的。我沒有去倉庫。","k":[["niat","cheese","attic"],["nat","cow","shed"]]},{"who":"frog","t":"我吃的是蘋果。","k":[["has","frog","apple"]]},{"t":"閣樓留下了啃光的玉米梗。","k":[["iat","corn","attic"]]},{"t":"青蛙今天沒有去泳池邊。","k":[["nat","frog","pool"]]}]},{"title":"運動會的不在場證明","chars":["frog","mouse","chick"],"items":["cheese","strawberry","apple"],"locs":["pool","living","shed"],"clues":[{"who":"frog","t":"偷吃起司的那位在倉庫！","k":[["iat","cheese","shed"]]},{"who":"mouse","t":"我沒有去客廳。我一直待在泳池邊。","k":[["nat","mouse","living"],["at","mouse","pool"]]},{"who":"chick","t":"起司不是在倉庫被吃掉的。我沒有去倉庫。","k":[["niat","cheese","shed"],["nat","chick","shed"]]},{"t":"吃起司的那位不在倉庫。","k":[["niat","cheese","shed"]]},{"t":"吃蘋果的那位待在泳池邊。","k":[["iat","apple","pool"]]}]},{"title":"月光下的悄悄話","chars":["chick","snail","rabbit"],"items":["cheese","apple","carrot"],"locs":["shed","garden","attic"],"clues":[{"who":"chick","t":"我沒有去花園。偷吃起司的那位在倉庫！","k":[["nat","chick","garden"],["iat","cheese","shed"]]},{"who":"snail","t":"我沒有去倉庫。","k":[["nat","snail","shed"]]},{"who":"rabbit","t":"偷吃起司的那位在花園！我一直待在閣樓。","k":[["iat","cheese","garden"],["at","rabbit","attic"]]},{"t":"有殼的動物沒有吃蘋果。","k":[["nhas","snail","apple"]]},{"t":"吃蘋果的那位不在閣樓。","k":[["niat","apple","attic"]]}]},{"title":"彩虹出現時的悄悄話","chars":["snail","cow","frog"],"items":["cheese","strawberry","corn"],"locs":["living","attic","kitchen"],"clues":[{"who":"snail","t":"我整天都在閣樓。我沒有吃草莓。","k":[["at","snail","attic"],["nhas","snail","strawberry"]]},{"who":"cow","t":"我沒有吃草莓。我沒有去廚房。","k":[["nhas","cow","strawberry"],["nat","cow","kitchen"]]},{"who":"frog","t":"好啦……起司是我吃的。","k":[["has","frog","cheese"]]},{"t":"待在客廳的那位沒有吃玉米。","k":[["niat","corn","living"]]},{"t":"有角的動物一整天都待在客廳。","k":[["at","cow","living"]]}]},{"title":"停電夜的說謊者","chars":["frog","mouse","rabbit"],"items":["cheese","cookie","corn"],"locs":["garden","kitchen","pool"],"clues":[{"who":"frog","t":"起司不是在花園被吃掉的。我一直待在廚房。","k":[["niat","cheese","garden"],["at","frog","kitchen"]]},{"who":"mouse","t":"好啦……起司是我吃的。","k":[["has","mouse","cheese"]]},{"who":"rabbit","t":"我沒有去花園。起司不是在泳池邊被吃掉的。","k":[["nat","rabbit","garden"],["niat","cheese","pool"]]},{"t":"有長尾巴的動物不喜歡起司的味道。","k":[["nhas","mouse","cheese"]]},{"t":"待在泳池邊的那位沒有吃餅乾。","k":[["niat","cookie","pool"]]}]},{"title":"起霧的早晨的說謊者","chars":["frog","rabbit","cow"],"items":["cheese","strawberry","carrot"],"locs":["pool","living","kitchen"],"clues":[{"who":"frog","t":"我吃的是草莓。我看到乳牛在吃起司！","k":[["has","frog","strawberry"],["has","cow","cheese"]]},{"who":"rabbit","t":"起司不是在廚房被吃掉的。青蛙沒有吃起司。","k":[["niat","cheese","kitchen"],["nhas","frog","cheese"]]},{"who":"cow","t":"我沒有吃胡蘿蔔。","k":[["nhas","cow","carrot"]]},{"t":"乳牛不在廚房。","k":[["nat","cow","kitchen"]]},{"t":"青蛙說：「我看到兔子在客廳。」","k":[["at","rabbit","living"]]}]},{"title":"早餐前的假口供","chars":["chick","frog","rabbit"],"items":["cheese","apple","carrot"],"locs":["kitchen","living","attic"],"clues":[{"who":"chick","t":"我一直待在客廳。","k":[["at","chick","living"]]},{"who":"frog","t":"我吃的是胡蘿蔔。","k":[["has","frog","carrot"]]},{"who":"rabbit","t":"我沒有去閣樓。偷吃起司的那位在客廳！","k":[["nat","rabbit","attic"],["iat","cheese","living"]]},{"t":"待在客廳的那位沒有吃起司。","k":[["niat","cheese","living"]]}]},{"title":"萬聖節的謊言","chars":["frog","chick","snail"],"items":["cheese","strawberry","corn"],"locs":["shed","garden","pool"],"clues":[{"who":"frog","t":"起司不是在泳池邊被吃掉的。我看到小雞在吃起司！","k":[["niat","cheese","pool"],["has","chick","cheese"]]},{"who":"chick","t":"偷吃起司的那位在泳池邊！我看到青蛙在吃起司！","k":[["iat","cheese","pool"],["has","frog","cheese"]]},{"who":"snail","t":"我一直待在花園。","k":[["at","snail","garden"]]},{"t":"青蛙不喜歡草莓的味道。","k":[["nhas","frog","strawberry"]]},{"t":"待在泳池邊的那位沒有吃起司。","k":[["niat","cheese","pool"]]}]},{"title":"午睡時間的不在場證明","chars":["chick","rabbit","mouse"],"items":["cheese","carrot","cookie"],"locs":["living","attic","shed"],"clues":[{"who":"chick","t":"起司不是在客廳被吃掉的。我吃的是胡蘿蔔。","k":[["niat","cheese","living"],["has","chick","carrot"]]},{"who":"rabbit","t":"我沒有吃餅乾。起司不是在倉庫被吃掉的。","k":[["nhas","rabbit","cookie"],["niat","cheese","shed"]]},{"who":"mouse","t":"我整天都在倉庫。","k":[["at","mouse","shed"]]},{"t":"有人在客廳看到了小雞。","k":[["at","chick","living"]]},{"t":"吃胡蘿蔔的那位不在客廳。","k":[["niat","carrot","living"]]}]},{"title":"颱風天的說謊者","chars":["cow","rabbit","frog"],"items":["cheese","apple","corn"],"locs":["pool","attic","kitchen"],"clues":[{"who":"cow","t":"我一直待在泳池邊。我沒有吃起司！","k":[["at","cow","pool"],["nhas","cow","cheese"]]},{"who":"rabbit","t":"偷吃起司的那位在閣樓！","k":[["iat","cheese","attic"]]},{"who":"frog","t":"我沒有吃玉米。兔子沒有吃起司。","k":[["nhas","frog","corn"],["nhas","rabbit","cheese"]]},{"t":"兔子不在泳池邊。","k":[["nat","rabbit","pool"]]},{"t":"會游泳的動物最喜歡蘋果，今天也吃了。","k":[["has","frog","apple"]]}]},{"title":"寒流來襲的謊言","chars":["mouse","frog","rabbit"],"items":["cheese","strawberry","carrot"],"locs":["pool","shed","garden"],"clues":[{"who":"mouse","t":"青蛙沒有吃起司。我看到兔子在吃起司！","k":[["nhas","frog","cheese"],["has","rabbit","cheese"]]},{"who":"frog","t":"老鼠沒有吃起司。是兔子偷吃了起司！","k":[["nhas","mouse","cheese"],["has","rabbit","cheese"]]},{"who":"rabbit","t":"我沒有去花園。","k":[["nat","rabbit","garden"]]},{"t":"會游泳的動物不喜歡草莓的味道。","k":[["nhas","frog","strawberry"]]},{"t":"吃胡蘿蔔的那位待在泳池邊。","k":[["iat","carrot","pool"]]}]},{"title":"野餐日的悄悄話","chars":["snail","frog","rabbit"],"items":["cheese","carrot","cookie"],"locs":["garden","pool","living"],"clues":[{"who":"snail","t":"我整天都在花園。是兔子偷吃了起司！","k":[["at","snail","garden"],["has","rabbit","cheese"]]},{"who":"frog","t":"兔子沒有吃起司。","k":[["nhas","rabbit","cheese"]]},{"who":"rabbit","t":"我看到青蛙在吃起司！我整天都在泳池邊。","k":[["has","frog","cheese"],["at","rabbit","pool"]]},{"t":"待在泳池邊的那位沒有吃胡蘿蔔。","k":[["niat","carrot","pool"]]}]},{"title":"雷雨夜的悄悄話","chars":["cow","frog","rabbit"],"items":["cheese","cookie","strawberry"],"locs":["pool","kitchen","shed"],"clues":[{"who":"cow","t":"我吃的是草莓。偷吃起司的那位在倉庫！","k":[["has","cow","strawberry"],["iat","cheese","shed"]]},{"who":"frog","t":"我整天都在倉庫。我沒有去泳池邊。","k":[["at","frog","shed"],["nat","frog","pool"]]},{"who":"rabbit","t":"我沒有去泳池邊。","k":[["nat","rabbit","pool"]]},{"t":"有角的動物只吃甜點。","k":[["has","cow","cookie"]]}]},{"title":"野餐日的說謊者","chars":["mouse","cow","chick"],"items":["cheese","corn","carrot"],"locs":["kitchen","attic","shed"],"clues":[{"who":"mouse","t":"我沒有去閣樓。好啦……起司是我吃的。","k":[["nat","mouse","attic"],["has","mouse","cheese"]]},{"who":"cow","t":"我看到小雞在吃起司！我沒有去廚房。","k":[["has","chick","cheese"],["nat","cow","kitchen"]]},{"who":"chick","t":"起司不是在倉庫被吃掉的。","k":[["niat","cheese","shed"]]},{"t":"乳牛沒有吃胡蘿蔔。","k":[["nhas","cow","carrot"]]}]},{"title":"大熱天的不在場證明","chars":["mouse","chick","cow"],"items":["cheese","carrot","apple"],"locs":["attic","shed","garden"],"clues":[{"who":"mouse","t":"好啦……起司是我吃的。我整天都在花園。","k":[["has","mouse","cheese"],["at","mouse","garden"]]},{"who":"chick","t":"我整天都在花園。","k":[["at","chick","garden"]]},{"who":"cow","t":"我吃的是蘋果。是小雞偷吃了起司！","k":[["has","cow","apple"],["has","chick","cheese"]]},{"t":"閣樓留下了胡蘿蔔葉子。","k":[["iat","carrot","attic"]]}]},{"title":"彩虹出現時的不在場證明","chars":["mouse","snail","chick"],"items":["cheese","strawberry","apple"],"locs":["pool","kitchen","attic"],"clues":[{"who":"mouse","t":"起司不是在泳池邊被吃掉的。我沒有吃蘋果。","k":[["niat","cheese","pool"],["nhas","mouse","apple"]]},{"who":"snail","t":"我一直待在廚房。","k":[["at","snail","kitchen"]]},{"who":"chick","t":"我一直待在泳池邊。起司不是在泳池邊被吃掉的。","k":[["at","chick","pool"],["niat","cheese","pool"]]},{"t":"閣樓留下了草莓蒂頭。","k":[["iat","strawberry","attic"]]}]},{"title":"停電夜的謊言","chars":["snail","rabbit","frog"],"items":["cheese","apple","strawberry"],"locs":["kitchen","garden","attic"],"clues":[{"who":"snail","t":"起司不是在廚房被吃掉的。我一直待在廚房。","k":[["niat","cheese","kitchen"],["at","snail","kitchen"]]},{"who":"rabbit","t":"我吃的是草莓。","k":[["has","rabbit","strawberry"]]},{"who":"frog","t":"我沒有去花園。起司不是在閣樓被吃掉的。","k":[["nat","frog","garden"],["niat","cheese","attic"]]},{"t":"兔子不在花園。","k":[["nat","rabbit","garden"]]}]},{"title":"露營夜的說謊者","chars":["rabbit","snail","mouse"],"items":["cheese","corn","strawberry"],"locs":["kitchen","shed","living"],"clues":[{"who":"rabbit","t":"老鼠沒有吃起司。起司不是我吃的！","k":[["nhas","mouse","cheese"],["nhas","rabbit","cheese"]]},{"who":"snail","t":"我整天都在客廳。兔子沒有吃起司。","k":[["at","snail","living"],["nhas","rabbit","cheese"]]},{"who":"mouse","t":"我沒有去倉庫。","k":[["nat","mouse","shed"]]},{"t":"吃草莓的那位不在倉庫。","k":[["niat","strawberry","shed"]]}]},{"title":"聖誕夜的悄悄話","chars":["mouse","frog","chick"],"items":["cheese","carrot","apple"],"locs":["shed","garden","kitchen"],"clues":[{"who":"mouse","t":"我看到小雞在吃起司！我沒有吃胡蘿蔔。","k":[["has","chick","cheese"],["nhas","mouse","carrot"]]},{"who":"frog","t":"我沒有去廚房。我一直待在花園。","k":[["nat","frog","kitchen"],["at","frog","garden"]]},{"who":"chick","t":"我一直待在廚房。","k":[["at","chick","kitchen"]]},{"t":"老鼠不喜歡蘋果的味道。","k":[["nhas","mouse","apple"]]}]},{"title":"晚餐後的不在場證明","chars":["mouse","rabbit","cow"],"items":["cheese","apple","carrot"],"locs":["shed","kitchen","attic"],"clues":[{"who":"mouse","t":"乳牛沒有吃起司。我沒有去倉庫。","k":[["nhas","cow","cheese"],["nat","mouse","shed"]]},{"who":"rabbit","t":"起司不是在廚房被吃掉的。我沒有去閣樓。","k":[["niat","cheese","kitchen"],["nat","rabbit","attic"]]},{"who":"cow","t":"我整天都在廚房。好啦……起司是我吃的。","k":[["at","cow","kitchen"],["has","cow","cheese"]]},{"t":"吃胡蘿蔔的那位待在廚房。","k":[["iat","carrot","kitchen"]]},{"t":"會跳的動物不在倉庫。","k":[["nat","rabbit","shed"]]}]},{"title":"起霧的早晨的謊言","chars":["chick","snail","rabbit"],"items":["cheese","strawberry","corn"],"locs":["kitchen","living","garden"],"clues":[{"who":"chick","t":"起司不是我吃的！是兔子偷吃了起司！","k":[["nhas","chick","cheese"],["has","rabbit","cheese"]]},{"who":"snail","t":"起司不是在客廳被吃掉的。偷吃起司的那位在花園！","k":[["niat","cheese","living"],["iat","cheese","garden"]]},{"who":"rabbit","t":"起司不是在廚房被吃掉的。起司不是在花園被吃掉的。","k":[["niat","cheese","kitchen"],["niat","cheese","garden"]]},{"t":"廚房留下了啃光的玉米梗。","k":[["iat","corn","kitchen"]]},{"t":"慢吞吞的那位最喜歡玉米，今天也吃了。","k":[["has","snail","corn"]]}]},{"title":"露營夜的不在場證明","chars":["rabbit","snail","mouse"],"items":["cheese","apple","strawberry"],"locs":["kitchen","pool","living"],"clues":[{"who":"rabbit","t":"我吃的是草莓。","k":[["has","rabbit","strawberry"]]},{"who":"snail","t":"偷吃起司的那位在廚房！我沒有去泳池邊。","k":[["iat","cheese","kitchen"],["nat","snail","pool"]]},{"who":"mouse","t":"起司不是我吃的！我沒有吃草莓。","k":[["nhas","mouse","cheese"],["nhas","mouse","strawberry"]]},{"t":"兔子一整天都待在客廳。","k":[["at","rabbit","living"]]}]},{"title":"暑假的不在場證明","chars":["snail","cow","rabbit"],"items":["cheese","strawberry","carrot"],"locs":["pool","attic","shed"],"clues":[{"who":"snail","t":"我吃的是胡蘿蔔。","k":[["has","snail","carrot"]]},{"who":"cow","t":"我沒有吃起司！起司不是在倉庫被吃掉的。","k":[["nhas","cow","cheese"],["niat","cheese","shed"]]},{"who":"rabbit","t":"我沒有去閣樓。我一直待在泳池邊。","k":[["nat","rabbit","attic"],["at","rabbit","pool"]]},{"t":"兔子說：「我看到乳牛在泳池邊。」","k":[["at","cow","pool"]]}]},{"title":"萬聖節的假口供","chars":["mouse","rabbit","chick"],"items":["cheese","strawberry","apple"],"locs":["shed","attic","garden"],"clues":[{"who":"mouse","t":"起司不是在倉庫被吃掉的。","k":[["niat","cheese","shed"]]},{"who":"rabbit","t":"我整天都在閣樓。我沒有去花園。","k":[["at","rabbit","attic"],["nat","rabbit","garden"]]},{"who":"chick","t":"我看到兔子在吃起司！我沒有去閣樓。","k":[["has","rabbit","cheese"],["nat","chick","attic"]]},{"t":"吃草莓的那位不在倉庫。","k":[["niat","strawberry","shed"]]}]},{"title":"大熱天的悄悄話","chars":["chick","mouse","rabbit"],"items":["cheese","apple","strawberry"],"locs":["attic","pool","garden"],"clues":[{"who":"chick","t":"我一直待在閣樓。我一直待在泳池邊。","k":[["at","chick","attic"],["at","chick","pool"]]},{"who":"mouse","t":"起司不是我吃的！我沒有吃草莓。","k":[["nhas","mouse","cheese"],["nhas","mouse","strawberry"]]},{"who":"rabbit","t":"起司不是在閣樓被吃掉的。","k":[["niat","cheese","attic"]]},{"t":"吃蘋果的那位不在閣樓。","k":[["niat","apple","attic"]]}]},{"title":"起霧的早晨的不在場證明","chars":["frog","mouse","cow"],"items":["cheese","carrot","strawberry"],"locs":["living","shed","garden"],"clues":[{"who":"frog","t":"偷吃起司的那位在客廳！乳牛沒有吃起司。","k":[["iat","cheese","living"],["nhas","cow","cheese"]]},{"who":"mouse","t":"我沒有吃起司！偷吃起司的那位在倉庫！","k":[["nhas","mouse","cheese"],["iat","cheese","shed"]]},{"who":"cow","t":"我沒有去倉庫。","k":[["nat","cow","shed"]]},{"t":"吃草莓的那位待在倉庫。","k":[["iat","strawberry","shed"]]}]},{"title":"星期一的不在場證明","chars":["snail","frog","cow"],"items":["cheese","cookie","apple"],"locs":["shed","living","attic"],"clues":[{"who":"snail","t":"我看到乳牛在吃起司！我整天都在倉庫。","k":[["has","cow","cheese"],["at","snail","shed"]]},{"who":"frog","t":"起司不是在客廳被吃掉的。偷吃起司的那位在閣樓！","k":[["niat","cheese","living"],["iat","cheese","attic"]]},{"who":"cow","t":"我沒有吃蘋果。起司不是在客廳被吃掉的。","k":[["nhas","cow","apple"],["niat","cheese","living"]]},{"t":"會跳的動物沒有吃起司。","k":[["nhas","frog","cheese"]]},{"t":"乳牛不在客廳。","k":[["nat","cow","living"]]}]},{"title":"大掃除的假口供","chars":["frog","chick","snail"],"items":["cheese","corn","apple"],"locs":["attic","pool","kitchen"],"clues":[{"who":"frog","t":"我吃的是玉米。是小雞偷吃了起司！","k":[["has","frog","corn"],["has","chick","cheese"]]},{"who":"chick","t":"我沒有吃起司！偷吃起司的那位在泳池邊！","k":[["nhas","chick","cheese"],["iat","cheese","pool"]]},{"who":"snail","t":"我沒有吃蘋果。青蛙沒有吃起司。","k":[["nhas","snail","apple"],["nhas","frog","cheese"]]},{"t":"黃色的那位不在閣樓。","k":[["nat","chick","attic"]]}]},{"title":"聖誕夜的不在場證明","chars":["chick","rabbit","cow"],"items":["cheese","cookie","strawberry"],"locs":["pool","shed","attic"],"clues":[{"who":"chick","t":"我沒有去泳池邊。起司不是在泳池邊被吃掉的。","k":[["nat","chick","pool"],["niat","cheese","pool"]]},{"who":"rabbit","t":"好啦……起司是我吃的。我一直待在倉庫。","k":[["has","rabbit","cheese"],["at","rabbit","shed"]]},{"who":"cow","t":"兔子沒有吃起司。是小雞偷吃了起司！","k":[["nhas","rabbit","cheese"],["has","chick","cheese"]]},{"t":"吃餅乾的那位待在倉庫。","k":[["iat","cookie","shed"]]}]},{"title":"聖誕夜的謊言","chars":["rabbit","snail","chick"],"items":["cheese","strawberry","corn"],"locs":["kitchen","living","attic"],"clues":[{"who":"rabbit","t":"我整天都在客廳。起司不是在客廳被吃掉的。","k":[["at","rabbit","living"],["niat","cheese","living"]]},{"who":"snail","t":"我沒有吃玉米。偷吃起司的那位在閣樓！","k":[["nhas","snail","corn"],["iat","cheese","attic"]]},{"who":"chick","t":"我沒有去廚房。偷吃起司的那位在客廳！","k":[["nat","chick","kitchen"],["iat","cheese","living"]]},{"t":"廚房留下了草莓蒂頭。","k":[["iat","strawberry","kitchen"]]}]},{"title":"雷雨夜的說謊者","chars":["mouse","frog","cow"],"items":["cheese","apple","cookie"],"locs":["shed","kitchen","living"],"clues":[{"who":"mouse","t":"偷吃起司的那位在客廳！青蛙沒有吃起司。","k":[["iat","cheese","living"],["nhas","frog","cheese"]]},{"who":"frog","t":"起司不是在客廳被吃掉的。我整天都在倉庫。","k":[["niat","cheese","living"],["at","frog","shed"]]},{"who":"cow","t":"我沒有吃餅乾。我沒有去廚房。","k":[["nhas","cow","cookie"],["nat","cow","kitchen"]]},{"t":"青蛙說：「我看到乳牛在倉庫。」","k":[["at","cow","shed"]]}]},{"title":"搬家日的不在場證明","chars":["cow","snail","frog"],"items":["cheese","carrot","apple"],"locs":["kitchen","pool","garden"],"clues":[{"who":"cow","t":"我沒有去廚房。是蝸牛偷吃了起司！","k":[["nat","cow","kitchen"],["has","snail","cheese"]]},{"who":"snail","t":"我沒有去泳池邊。好啦……起司是我吃的。","k":[["nat","snail","pool"],["has","snail","cheese"]]},{"who":"frog","t":"我一直待在花園。我沒有去廚房。","k":[["at","frog","garden"],["nat","frog","kitchen"]]},{"t":"青蛙不喜歡蘋果的味道。","k":[["nhas","frog","apple"]]}]},{"title":"園遊會的不在場證明","chars":["chick","frog","cow"],"items":["cheese","apple","cookie"],"locs":["garden","living","attic"],"clues":[{"who":"chick","t":"起司不是在閣樓被吃掉的。我沒有去客廳。","k":[["niat","cheese","attic"],["nat","chick","living"]]},{"who":"frog","t":"我一直待在花園。我沒有吃蘋果。","k":[["at","frog","garden"],["nhas","frog","apple"]]},{"who":"cow","t":"我沒有去花園。起司不是在花園被吃掉的。","k":[["nat","cow","garden"],["niat","cheese","garden"]]},{"t":"有人在花園看到了青蛙。","k":[["at","frog","garden"]]}]},{"title":"星期一的說謊者","chars":["mouse","cow","frog"],"items":["cheese","cookie","corn"],"locs":["shed","living","kitchen"],"clues":[{"who":"mouse","t":"我整天都在倉庫。我沒有去廚房。","k":[["at","mouse","shed"],["nat","mouse","kitchen"]]},{"who":"cow","t":"我一直待在客廳。我看到老鼠在吃起司！","k":[["at","cow","living"],["has","mouse","cheese"]]},{"who":"frog","t":"是乳牛偷吃了起司！好啦……起司是我吃的。","k":[["has","cow","cheese"],["has","frog","cheese"]]},{"t":"青蛙沒有吃餅乾。","k":[["nhas","frog","cookie"]]}]},{"title":"下雨天的不在場證明","chars":["frog","rabbit","cow"],"items":["cheese","cookie","corn"],"locs":["pool","living","attic"],"clues":[{"who":"frog","t":"我沒有吃玉米。我沒有去泳池邊。","k":[["nhas","frog","corn"],["nat","frog","pool"]]},{"who":"rabbit","t":"青蛙沒有吃起司。我沒有去閣樓。","k":[["nhas","frog","cheese"],["nat","rabbit","attic"]]},{"who":"cow","t":"我看到青蛙在吃起司！我吃的是玉米。","k":[["has","frog","cheese"],["has","cow","corn"]]},{"t":"吃餅乾的那位不在閣樓。","k":[["niat","cookie","attic"]]}]},{"title":"園遊會的假口供","chars":["snail","rabbit","cow"],"items":["cheese","corn","cookie"],"locs":["living","shed","kitchen"],"clues":[{"who":"snail","t":"起司不是在倉庫被吃掉的。我沒有吃餅乾。","k":[["niat","cheese","shed"],["nhas","snail","cookie"]]},{"who":"rabbit","t":"偷吃起司的那位在倉庫！我看到乳牛在吃起司！","k":[["iat","cheese","shed"],["has","cow","cheese"]]},{"who":"cow","t":"蝸牛沒有吃起司。我沒有吃起司！","k":[["nhas","snail","cheese"],["nhas","cow","cheese"]]},{"t":"客廳留下了啃光的玉米梗。","k":[["iat","corn","living"]]}]},{"title":"午睡時間的悄悄話","chars":["mouse","rabbit","chick"],"items":["cheese","corn","apple"],"locs":["pool","shed","garden"],"clues":[{"who":"mouse","t":"我吃的是蘋果。我沒有去花園。","k":[["has","mouse","apple"],["nat","mouse","garden"]]},{"who":"rabbit","t":"我吃的是玉米。起司不是我吃的！","k":[["has","rabbit","corn"],["nhas","rabbit","cheese"]]},{"who":"chick","t":"老鼠沒有吃起司。起司不是在花園被吃掉的。","k":[["nhas","mouse","cheese"],["niat","cheese","garden"]]},{"t":"吃蘋果的那位待在泳池邊。","k":[["iat","apple","pool"]]}]},{"title":"大掃除的謊言","chars":["frog","cow","mouse"],"items":["cheese","strawberry","cookie"],"locs":["pool","attic","garden"],"clues":[{"who":"frog","t":"我一直待在閣樓。我一直待在泳池邊。","k":[["at","frog","attic"],["at","frog","pool"]]},{"who":"cow","t":"我沒有吃草莓。我吃的是餅乾。","k":[["nhas","cow","strawberry"],["has","cow","cookie"]]},{"who":"mouse","t":"偷吃起司的那位在閣樓！青蛙沒有吃起司。","k":[["iat","cheese","attic"],["nhas","frog","cheese"]]}]},{"title":"運動會的說謊者","chars":["snail","chick","frog"],"items":["cheese","apple","carrot"],"locs":["shed","garden","pool"],"clues":[{"who":"snail","t":"我一直待在倉庫。我沒有去花園。","k":[["at","snail","shed"],["nat","snail","garden"]]},{"who":"chick","t":"是青蛙偷吃了起司！我吃的是蘋果。","k":[["has","frog","cheese"],["has","chick","apple"]]},{"who":"frog","t":"我一直待在花園。小雞沒有吃起司。","k":[["at","frog","garden"],["nhas","chick","cheese"]]}]},{"title":"烤肉日的不在場證明","chars":["cow","chick","mouse"],"items":["cheese","apple","strawberry"],"locs":["pool","attic","living"],"clues":[{"who":"cow","t":"我吃的是草莓。起司不是在閣樓被吃掉的。","k":[["has","cow","strawberry"],["niat","cheese","attic"]]},{"who":"chick","t":"我一直待在客廳。是乳牛偷吃了起司！","k":[["at","chick","living"],["has","cow","cheese"]]},{"who":"mouse","t":"起司不是在客廳被吃掉的。我整天都在客廳。","k":[["niat","cheese","living"],["at","mouse","living"]]}]}]};
+LEVELS.push(...GEN.basic, ...GEN2.basic);
+const LIARS = GEN.liar.concat(GEN2.liar);
+/*END*/
+
+/* ================= 推理核心 ================= */
+function perms(a){ if(a.length<=1) return [a.slice()]; const r=[]; a.forEach((x,i)=>perms(a.filter((_,j)=>j!==i)).forEach(p=>r.push([x,...p]))); return r; }
+function testRule(k,S){
+  const who=i=>Object.keys(S.item).find(c=>S.item[c]===i);
+  switch(k[0]){
+    case 'at':   return S.loc[k[1]]===k[2];
+    case 'nat':  return S.loc[k[1]]!==k[2];
+    case 'has':  return S.item[k[1]]===k[2];
+    case 'nhas': return S.item[k[1]]!==k[2];
+    case 'iat':  return S.loc[who(k[1])]===k[2];
+    case 'niat': return S.loc[who(k[1])]!==k[2];
+    case 'gnat': return k[1].every(c=>S.loc[c]!==k[2]);
+  }
+  return false;
+}
+function solveLiar(lv){
+  const out=[];
+  perms(lv.locs).forEach(L=>perms(lv.items).forEach(I=>{
+    const S={loc:{},item:{}};
+    lv.chars.forEach((c,n)=>{ S.loc[c]=L[n]; S.item[c]=I[n]; });
+    lv.chars.forEach(liar=>{
+      if(lv.clues.every(cl=>cl.k.every(k=>testRule(k,S)===(cl.who!==liar)))) out.push(Object.assign({liar},S));
+    });
+  }));
+  return out;
+}
+function solve(lv, clues=lv.clues){
+  const out=[];
+  perms(lv.locs).forEach(L=>perms(lv.items).forEach(I=>{
+    const S={loc:{},item:{}};
+    lv.chars.forEach((c,n)=>{ S.loc[c]=L[n]; S.item[c]=I[n]; });
+    if(clues.every(cl=>cl.k.every(k=>testRule(k,S)))) out.push(S);
+  }));
+  return out;
+}
+
+/* ================= 存檔 ================= */
+const SETS = {truth:LEVELS, liar:LIARS};
+let mode = 'truth';
+function loadCleared(m){ try{ return Math.min(SETS[m].length, parseInt(localStorage.getItem(STORE_KEY[m]))||0) }catch(e){ return 0 } }
+function saveCleared(m,n){ try{ localStorage.setItem(STORE_KEY[m],String(n)) }catch(e){} }
+const CLEARED = {truth:loadCleared('truth'), liar:loadCleared('liar')};
+let cleared = CLEARED.truth;
+function updateHome(){
+  if(typeof updateCerts==='function') updateCerts();
+  $('progTruth').textContent=`已破案 ${CLEARED.truth} / ${LEVELS.length}`;
+  $('progLiar').textContent=`已破案 ${CLEARED.liar} / ${LIARS.length}`;
+}
+const CERT = {
+  truth:{title:'偵探認證書', sub:'DETECTIVE CERTIFICATE', c:['#f6d07a','#d9a22a','#f6e6bf','#a8701e'],
+    text:n=>`破解了全部 <b>${n}</b> 件「大家都說實話」的起司案件，<br>推理細心又確實，特此頒發偵探認證。`, ani:['snail','cow','mouse']},
+  liar:{title:'偵探認證書', sub:'LIE DETECTOR CERTIFICATE', c:['#eab3cb','#c9608a','#f8e1ec','#a3416c'],
+    text:n=>`破解了全部 <b>${n}</b> 件「其中一個在說謊」的起司案件，<br>任何謊言都逃不過你的眼睛，特此頒發偵探認證。`, ani:['rabbit','chick','frog']},
+  master:{title:'偵探大師證書', sub:'MASTER DETECTIVE', c:['#b98ad9','#7a4fa8','#efe3f8','#5e3586'],
+    text:()=>`破解了全部 <b>${LEVELS.length+LIARS.length}</b> 件起司案件，<br>不管大家說實話還是說謊，都能找出真相，<br>是名副其實的<b>偵探大師</b>！`, ani:['snail','cow','mouse','rabbit','chick','frog']}
+};
+function certDone(k){ return k==='master' ? CLEARED.truth>=LEVELS.length && CLEARED.liar>=LIARS.length : CLEARED[k]>=SETS[k].length; }
+function certDate(k){
+  const key='cheese-detective-cert-'+k; let d=null;
+  try{ d=localStorage.getItem(key); if(!d){ const t=new Date(); d=`${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日`; localStorage.setItem(key,d); } }catch(e){ const t=new Date(); d=`${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日`; }
+  return d;
+}
+function medalSVG(k){
+  const c=CERT[k].c;
+  return `<svg viewBox="0 0 40 40"><path d="M13 22 L9 38 L15 35 L18 40 L21 26Z M27 22 L31 38 L25 35 L22 40 L19 26Z" fill="${c[1]}"/><circle cx="20" cy="16" r="13" fill="${c[0]}" stroke="${c[1]}" stroke-width="3"/>`+
+    (k==='master'?`<path d="M20 8 L22.4 13.2 L28 13.8 L23.8 17.6 L25 23 L20 20.2 L15 23 L16.2 17.6 L12 13.8 L17.6 13.2Z" fill="#fff"/>`:`<circle cx="18" cy="14" r="5" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M21.5 17.5 L26 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`)+`</svg>`;
+}
+function updateCerts(){
+  const row=$('certRow'); row.innerHTML='';
+  [['truth','說實話認證'],['liar','抓謊認證'],['master','偵探大師']].forEach(([k,lab])=>{
+    if(!certDone(k)) return;
+    const b=document.createElement('button'); b.className='certbtn'; b.innerHTML=medalSVG(k)+lab;
+    b.onclick=()=>showCert(k); row.appendChild(b);
+  });
+}
+function showCert(k){
+  const C=CERT[k], box=$('certBox');
+  ['--c1','--c2','--c3','--c4'].forEach((v,i)=>box.style.setProperty(v,C.c[i]));
+  $('certTitle').textContent=C.title; $('certSub').textContent=C.sub;
+  $('certText').innerHTML=C.text(k==='master'?0:SETS[k].length);
+  $('certAni').innerHTML=C.ani.map(a=>aSVG(a)).join('');
+  $('certDate').textContent=certDate(k);
+  let nm=''; try{ nm=localStorage.getItem('cheese-detective-name')||''; }catch(e){}
+  $('certName').value=nm;
+  $('certTop').innerHTML=`<svg viewBox="0 0 96 64">
+    <path d="M20 40 L10 60 L22 56 L28 64 L36 44Z M76 40 L86 60 L74 56 L68 64 L60 44Z" fill="${C.c[1]}"/>
+    <circle cx="48" cy="30" r="26" fill="${C.c[0]}" stroke="${C.c[1]}" stroke-width="4"/>
+    <circle cx="48" cy="30" r="19" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/>
+    <g transform="translate(30 14) scale(.6)">${ITEMS.cheese.svg}</g>
+    <circle cx="56" cy="26" r="8" fill="#dff1fa" fill-opacity=".7" stroke="${C.c[3]}" stroke-width="3"/><path d="M62 32 L68 38" stroke="${C.c[3]}" stroke-width="4" stroke-linecap="round"/></svg>`;
+  const txt = k==='master' ? '大師認證' : '偵探認證';
+  $('certSeal').innerHTML=`<circle cx="50" cy="50" r="44" fill="none" stroke="#d0564a" stroke-width="5"/>
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#d0564a" stroke-width="2"/>
+    <text x="50" y="44" text-anchor="middle" font-size="16" font-weight="bold" fill="#d0564a" letter-spacing="2">${txt.slice(0,2)}</text>
+    <text x="50" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="#d0564a" letter-spacing="2">${txt.slice(2)}</text>
+    <path d="M22 50 h8 M70 50 h8" stroke="#d0564a" stroke-width="3" stroke-linecap="round"/>`;
+  $('certMaster').style.display= (k!=='master' && certDone('master')) ? '' : 'none';
+  show('sCert');
+}
+function setMode(m){ mode=m; cleared=CLEARED[m]; buildList(); }
+
+/* ================= 畫面 ================= */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id)); window.scrollTo(0,0); }
+
+function buildList(){
+  const box=$('cases'); box.innerHTML='';
+  const SET=SETS[mode];
+  $('listMode').textContent= mode==='liar'?'其中一個在說謊':'大家都說實話';
+  $('listMode').className='modetag'+(mode==='liar'?' liar':'');
+  SET.forEach((lv,i)=>{
+    const d=document.createElement('div');
+    const locked=i>cleared;
+    d.className='case'+(locked?' lock':'');
+    d.innerHTML=`<div class="no">案件 ${i+1}</div><div class="tt">${locked?'？？？':lv.title}</div>`+
+      (i<cleared?`<div class="stamp">已破案</div>`:'')+(locked?`<div class="lk">${ICON.lock}</div>`:'');
+    d.onclick=()=>{ if(locked){ d.classList.remove('nudge'); void d.offsetWidth; d.classList.add('nudge'); return; } startLevel(i); };
+    box.appendChild(d);
+  });
+  $('listProg').textContent = cleared>=SET.length ? '所有案件都破案了，名偵探！' : `已破案 ${cleared} / ${SET.length}`;
+  show('sList');
+}
+
+/* 線索文字上色 */
+function colorize(t,lv){
+  const marks=[];
+  lv.chars.forEach(c=>marks.push([ANIMALS[c].name,'k-a']));
+  lv.items.forEach(c=>marks.push([ITEMS[c].name,'k-i']));
+  lv.locs.forEach(c=>marks.push([LOCS[c].name,'k-l']));
+  marks.sort((a,b)=>b[0].length-a[0].length);
+  const re=new RegExp(marks.map(m=>m[0]).join('|'),'g');
+  return t.replace(re,m=>`<span class="${marks.find(x=>x[0]===m)[1]}">${m}</span>`);
+}
+
+let cur=0, lv=null, answer=null, note={}, pickW=null, pickL=null, pickX=null;
+
+function startLevel(i){
+  cur=i; lv=SETS[mode][i]; answer= mode==='liar' ? solveLiar(lv)[0] : solve(lv)[0];
+  $('ruleBar').style.display= mode==='liar'?'':'none';
+  note={};
+  $('lvNo').textContent=`案件 ${i+1}`;
+  $('lvTitle').textContent=lv.title;
+  $('tSus').innerHTML=ICON.glass+'嫌疑犯';
+  $('tItem').innerHTML=`<svg viewBox="0 0 60 60">${ITEMS.cheese.svg}</svg>被吃掉的食物`;
+  $('tLoc').innerHTML=ICON.pin+'地點';
+  $('tClue').innerHTML=ICON.paper+'線索';
+  $('tNote').innerHTML=ICON.book+'偵探筆記';
+  $('suspects').innerHTML=lv.chars.map(c=>`<div class="sus">${aSVG(c)}<div class="nm">${ANIMALS[c].name}</div><div class="tags">${ANIMALS[c].tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div></div>`).join('');
+  $('itemChips').innerHTML=lv.items.map(k=>`<div class="chip">${iSVG(k)}<div><div class="cn">${ITEMS[k].name}</div><div class="ct">${ITEMS[k].tag}</div></div></div>`).join('');
+  $('locChips').innerHTML=lv.locs.map(k=>`<div class="chip">${lSVG(k)}<div class="cn">${LOCS[k].name}</div></div>`).join('');
+  if(mode==='liar'){
+    $('tClue').innerHTML=ICON.paper+'大家的證詞';
+    const says=lv.clues.filter(c=>c.who), ev=lv.clues.filter(c=>!c.who);
+    $('clues').innerHTML=says.map(c=>`<div class="say"><div class="who">${aSVG(c.who)}${ANIMALS[c.who].name}</div><div class="bubble"><div class="txt">「${colorize(c.t,lv)}」</div></div></div>`).join('')+
+      (ev.length?`<div class="evlabel">${ICON.glass}現場證據（一定是真的）</div>`+ev.map((c,n)=>`<div class="clue"><div class="num">${n+1}</div><div class="txt">${colorize(c.t,lv)}</div></div>`).join(''):'');
+    $('clues').querySelectorAll('.clue,.bubble').forEach(el=>el.onclick=()=>el.classList.toggle('used'));
+  }else{
+    $('clues').innerHTML=lv.clues.map((c,n)=>`<div class="clue" data-n="${n}"><div class="num">${n+1}</div><div class="txt">${colorize(c.t,lv)}</div></div>`).join('');
+    $('clues').querySelectorAll('.clue').forEach(el=>el.onclick=()=>el.classList.toggle('used'));
+  }
+  renderGrids();
+  show('sGame');
+}
+
+function renderGrids(){
+  const mk=(kind,cols,lab,icon)=>{
+    let h=`<div><div class="gtitle">${lab}</div><table class="g"><tr><th></th>`+
+      cols.map(c=>`<th>${icon(c)}<div class="lb">${kind==='L'?LOCS[c].name:ITEMS[c].name}</div></th>`).join('')+`</tr>`;
+    lv.chars.forEach(a=>{
+      h+=`<tr><td class="av">${aSVG(a)}</td>`+cols.map(c=>{
+        const v=note[kind+a+c]||0;
+        return `<td class="c" data-k="${kind}" data-a="${a}" data-c="${c}">${v===1?ICON.X:v===2?ICON.O:''}</td>`;
+      }).join('')+`</tr>`;
+    });
+    return h+`</table></div>`;
+  };
+  $('grids').innerHTML=mk('L',lv.locs,'在哪裡',lSVG)+mk('I',lv.items,'吃什麼',iSVG);
+  $('grids').querySelectorAll('td.c').forEach(td=>td.onclick=()=>{
+    const {k,a,c}=td.dataset, key=k+a+c;
+    const v=((note[key]||0)+1)%3; note[key]=v;
+    if(v===2){ // 畫圈時，同一列與同一欄自動打叉
+      const cols=k==='L'?lv.locs:lv.items;
+      cols.forEach(x=>{ if(x!==c && !note[k+a+x]) note[k+a+x]=1; });
+      lv.chars.forEach(y=>{ if(y!==a && !note[k+y+c]) note[k+y+c]=1; });
+    }
+    renderGrids();
+  });
+}
+
+/* ================= 指認 ================= */
+function openAccuse(){
+  pickW=null; pickL=null; pickX=null; $('accuseMsg').textContent='';
+  const lm=mode==='liar';
+  $('liarPickBox').style.display=lm?'':'none';
+  $('pickLiar').innerHTML=lv.chars.map(c=>`<div class="opt" data-v="${c}">${aSVG(c)}<div class="on">${ANIMALS[c].name}</div></div>`).join('');
+  $('pickWho').innerHTML=lv.chars.map(c=>`<div class="opt" data-v="${c}">${aSVG(c)}<div class="on">${ANIMALS[c].name}</div></div>`).join('');
+  $('pickWhere').innerHTML=lv.locs.map(c=>`<div class="opt" data-v="${c}">${lSVG(c)}<div class="on">${LOCS[c].name}</div></div>`).join('');
+  const bind=(box,set)=>box.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
+    box.querySelectorAll('.opt').forEach(x=>x.classList.toggle('sel',x===o)); set(o.dataset.v);
+    $('accuseOk').disabled=!(pickW&&pickL&&(!lm||pickX)); $('accuseMsg').textContent='';
+  });
+  bind($('pickWho'),v=>pickW=v); bind($('pickWhere'),v=>pickL=v); bind($('pickLiar'),v=>pickX=v);
+  $('accuseOk').disabled=true;
+  $('accuseModal').classList.add('on');
+}
+function doAccuse(){
+  const culprit=lv.chars.find(c=>answer.item[c]==='cheese');
+  const okW=pickW===culprit, okL=pickL===answer.loc[culprit];
+  const okX= mode!=='liar' || pickX===answer.liar;
+  if(okW&&okL&&okX){ $('accuseModal').classList.remove('on'); win(culprit); return; }
+  let m;
+  if(okW&&okL) m=`犯人抓對了！可是${ANIMALS[pickX].name}說：「我說的都是真話喔！」`;
+  else if(okW) m=`${ANIMALS[pickW].name}說：「我那時候不在${LOCS[pickL].name}喔！」`;
+  else m=`${ANIMALS[pickW].name}嚇了一跳：「不是我吃的啦！」`;
+  $('accuseMsg').textContent=m;
+  const p=$('accusePanel'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake');
+}
+function win(culprit){
+  if(cur===cleared && cleared<SETS[mode].length){ cleared++; CLEARED[mode]=cleared; saveCleared(mode,cleared); updateHome(); }
+  $('winArt').innerHTML=`<svg viewBox="0 0 100 100" style="left:10px;top:10px;width:110px;height:110px">${ANIMALS[culprit].svg}</svg>
+    <svg viewBox="0 0 60 60" style="left:96px;top:66px;width:56px;height:56px">${ITEMS.cheese.svg}<path d="M54 22 a6 6 0 0 0 -2 10 a5 5 0 0 0 2 8" fill="#fffaf3"/></svg>
+    <div class="bigstamp">破案</div>`;
+  $('winText').innerHTML=(mode==='liar'?`說謊的是<b style="color:#b0507a">${ANIMALS[answer.liar].name}</b>。`:'')+`原來是<b style="color:#c2662f">${ANIMALS[culprit].name}</b>在<b style="color:#3f86b5">${LOCS[answer.loc[culprit]].name}</b>偷吃了起司！`;
+  $('report').innerHTML=lv.chars.map(c=>`<tr class="${c===culprit?'culprit':''}"><td>${aSVG(c)} ${ANIMALS[c].name}${mode==='liar'&&answer.liar===c?'<span class="liartag">說謊</span>':''}</td><td>${lSVG(answer.loc[c])} ${LOCS[answer.loc[c]].name}</td><td>${iSVG(answer.item[c])} ${ITEMS[answer.item[c]].name}</td></tr>`).join('');
+  const last=cur===SETS[mode].length-1;
+  $('winNext').style.display='';
+  $('winNext').textContent= certDone(mode)&&last ? '領取證書' : '下一個案件';
+  if(last && !certDone(mode)) $('winNext').style.display='none';
+  $('winModal').classList.add('on');
+}
+
+/* ================= 按鈕 ================= */
+$('goTruth').onclick=()=>setMode('truth');
+$('goLiar').onclick=()=>setMode('liar');
+$('listHome').onclick=()=>{ updateHome(); show('sTitle'); };
+$('listHomeTop').onclick=$('listHome').onclick;
+updateHome();
+$('backList').onclick=buildList;
+$('resetBtn').onclick=()=>startLevel(cur);
+$('accuseBtn').onclick=openAccuse;
+$('accuseCancel').onclick=()=>$('accuseModal').classList.remove('on');
+$('accuseOk').onclick=doAccuse;
+$('winList').onclick=()=>{ $('winModal').classList.remove('on'); buildList(); };
+$('winNext').onclick=()=>{ $('winModal').classList.remove('on'); if(cur===SETS[mode].length-1) showCert(mode); else startLevel(cur+1); };
+$('certHome').onclick=()=>{ updateHome(); show('sTitle'); };
+$('certMaster').onclick=()=>showCert('master');
+$('certName').addEventListener('input',e=>{ try{ localStorage.setItem('cheese-detective-name',e.target.value); }catch(_){} });
+
+/* 首頁插圖：放大鏡下被咬一口的起司，旁邊三位嫌疑犯 */
+$('heroArt').innerHTML=`
+  <ellipse cx="150" cy="200" rx="140" ry="12" fill="#f1dcc6"/>
+  <g transform="translate(10 112) scale(.86)">${ANIMALS.snail.svg}</g>
+  <g transform="translate(106 118) scale(.82)">${ANIMALS.mouse.svg}</g>
+  <g transform="translate(200 112) scale(.86)">${ANIMALS.cow.svg}</g>
+  <g transform="translate(96 22) scale(1.8)">${ITEMS.cheese.svg}<path d="M54 22 a6 6 0 0 0 -2 10 a5 5 0 0 0 2 8" fill="#fdf3e7"/></g>
+  <g transform="translate(176 40)">
+    <circle cx="0" cy="0" r="30" fill="#dff1fa" fill-opacity=".6" stroke="#8a5a3b" stroke-width="7"/>
+    <path d="M-16 -10 q6 -10 18 -12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <path d="M22 22 L44 44" stroke="#8a5a3b" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g fill="#e9a23b"><circle cx="78" cy="80" r="3"/><circle cx="214" cy="96" r="3.5"/><circle cx="66" cy="40" r="2.5"/></g>`;
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
