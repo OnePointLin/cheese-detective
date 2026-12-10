@@ -222,7 +222,7 @@
     <button class="mode liar" id="goLiar"><div class="mt">其中一個在說謊</div><div class="md">說謊的那位，說的話全是假的</div><div class="mp" id="progLiar"></div></button>
   </div>
   <div class="certrow" id="certRow"></div>
-  <div class="ver">版本 2026/12/08 20:35</div>
+  <div class="ver">版本 2026/12/10 08:35</div>
 </section>
 
 <!-- 案件列表 -->
@@ -810,11 +810,14 @@ const SND_KEY='cheese-detective-snd';
 const SFX_VOL=.42;   // 音效總音量
 const SND=(()=>{ try{ return Object.assign({music:true,sfx:true},JSON.parse(localStorage.getItem(SND_KEY)||'{}')); }catch(e){ return {music:true,sfx:true}; } })();
 function saveSnd(){ try{ localStorage.setItem(SND_KEY,JSON.stringify(SND)); }catch(e){} }
+/* iOS：讓網頁音訊走「播放」類別，靜音鍵開啟時仍可出聲 */
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
 let AC=null, MG=null, SG=null, noiseBuf=null;
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function ac(){
   if(!AC){
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return null;
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
     try{ AC=new C(); }catch(e){ return null; }
     const comp=AC.createDynamicsCompressor(); comp.connect(AC.destination);
     MG=AC.createGain(); MG.gain.value=0; MG.connect(comp);
